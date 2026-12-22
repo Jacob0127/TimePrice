@@ -245,7 +245,7 @@ object PriceParser {
         val cx = block.bounds.centerX.toFloat() / width
         if (cx in 0.05f..0.95f && cy in 0.08f..0.86f) score += 25
         if (nearbyDeal) score += 25
-        val productName = findProductName(index, ordered, height)
+        val productName = findProductName(index, ordered, width, height)
         if (productName != null) score += 10
         return ScoredCandidate(match, score, productName)
     }
@@ -293,9 +293,13 @@ object PriceParser {
         return result
     }
 
-    private fun findProductName(index: Int, ordered: List<OcrBlock>, height: Int): String? {
+    private fun findProductName(index: Int, ordered: List<OcrBlock>, width: Int, height: Int): String? {
         val origin = ordered[index]
-        val maxDistance = max(160, (height * 0.16).toInt())
+        // Portrait keeps its previous height-based radius. Landscape/small
+        // heights also account for horizontal card width, since a product
+        // title can legitimately sit ~200px above the price on 1280x800.
+        val maxDistance = maxOf(160, (height * 0.16).toInt(), (width * 0.18).toInt())
+        val maxHorizontalGap = maxOf(120, (width * 0.22).toInt())
         var explicitName: String? = null
         var explicitDistance = Int.MAX_VALUE
         var genericName: String? = null
@@ -305,6 +309,12 @@ object PriceParser {
             val block = ordered[i]
             val distance = abs(block.bounds.centerY - origin.bounds.centerY)
             if (distance > maxDistance || block.bounds.centerY.toFloat() / height !in 0.07f..0.9f) continue
+            val horizontalGap = when {
+                block.bounds.right < origin.bounds.left -> origin.bounds.left - block.bounds.right
+                origin.bounds.right < block.bounds.left -> block.bounds.left - origin.bounds.right
+                else -> 0
+            }
+            if (horizontalGap > maxHorizontalGap) continue
             val raw = block.text.trim().replace(Regex("""\s+"""), " ")
             val explicit = explicitProductName.find(raw)?.groupValues?.getOrNull(1)?.trim()?.trim(':', '：', '·', '-', '—')
             if (explicit != null) {

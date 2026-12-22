@@ -42,6 +42,7 @@ class AppRepository(context: Context) {
                 .putString(KEY_RECOGNITION_MESSAGE, "上次识别会话已结束，请重新开启并授权")
                 .putBoolean(KEY_OVERLAY_HIDDEN, false)
                 .putBoolean(KEY_OVERLAY_ATTACHED, false)
+                .putBoolean(KEY_FOREGROUND_ALIVE, false)
                 .putBoolean(KEY_AUTO_RECOGNITION, false)
                 .apply()
             _preferences.value = _preferences.value.copy(autoRecognition = false)
@@ -92,6 +93,7 @@ class AppRepository(context: Context) {
             .putLong(KEY_ACTIVE_MINUTES, state.activeWorkMinutes ?: -1L)
             .putBoolean(KEY_OVERLAY_HIDDEN, state.overlayHidden)
             .putBoolean(KEY_OVERLAY_ATTACHED, state.overlayAttached)
+            .putBoolean(KEY_FOREGROUND_ALIVE, state.foregroundAlive)
             .commit()
         _recognition.value = state
     }
@@ -155,7 +157,8 @@ class AppRepository(context: Context) {
         activeProduct = prefs.getString(KEY_ACTIVE_PRODUCT, null)?.takeIf { it.isNotBlank() },
         activeWorkMinutes = prefs.getLong(KEY_ACTIVE_MINUTES, -1L).takeIf { it >= 0L },
         overlayHidden = prefs.getBoolean(KEY_OVERLAY_HIDDEN, false),
-        overlayAttached = prefs.getBoolean(KEY_OVERLAY_ATTACHED, false)
+        overlayAttached = prefs.getBoolean(KEY_OVERLAY_ATTACHED, false),
+        foregroundAlive = prefs.getBoolean(KEY_FOREGROUND_ALIVE, false)
     )
 
     companion object {
@@ -183,5 +186,6 @@ class AppRepository(context: Context) {
         private const val KEY_ACTIVE_MINUTES = "active_minutes"
         private const val KEY_OVERLAY_HIDDEN = "overlay_hidden"
         private const val KEY_OVERLAY_ATTACHED = "overlay_attached"
+        private const val KEY_FOREGROUND_ALIVE = "foreground_alive"
     }
 }

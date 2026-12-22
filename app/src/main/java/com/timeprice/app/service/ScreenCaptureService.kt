@@ -1,12 +1,15 @@
 package com.timeprice.app.service
 
 import android.app.Notification
+import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -24,11 +27,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.WindowManager
+import androidx.core.content.ContextCompat
 import com.timeprice.app.MainActivity
 import com.timeprice.app.R
 import com.timeprice.app.TimePriceApplication
@@ -44,8 +49,11 @@ import com.timeprice.app.domain.parser.PriceOutcome
 import com.timeprice.app.domain.parser.PriceOutcomeType
 import com.timeprice.app.domain.parser.PriceParser
 import com.timeprice.app.recognition.LumaChangeDetector
+import com.timeprice.app.recognition.DeviceLockState
+import com.timeprice.app.recognition.LockStateTracker
 import com.timeprice.app.recognition.OcrEngine
 import com.timeprice.app.recognition.OwnAppVisibility
+import com.timeprice.app.recognition.ProtectedFrameDetector
 import com.timeprice.app.recognition.ScreenChange
 import com.timeprice.app.recognition.SourceAppResolver
 import kotlinx.coroutines.CancellationException
@@ -70,6 +78,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     private val processing = AtomicBoolean(false)
     private val detector = LumaChangeDetector()
     private val debouncer = PriceDebouncer()
+    private val protectedFrameDetector = ProtectedFrameDetector()
     private val parser = PriceParser
 
     private var notificationManager: NotificationManager? = null
@@ -79,6 +88,12 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     @Volatile private var overlayHidden = false
     @Volatile private var ownForegroundBlocked = false
     @Volatile private var lastGuardCheckAt = 0L
+    @Volatile private var deviceLockedBlocked = false
+    @Volatile private var lastSystemLockProbeAt = 0L
+    private var lockPreviousStatus: RecognitionStatus? = null
+    private var lockPreviousMessage: String? = null
+    private var overlayWasVisibleBeforeLock = false
+    private lateinit var lockStateTracker: LockStateTracker
     @Volatile private var captureGeneration = 0
     @Volatile private var awaitingConfirmation = true
     @Volatile private var currentPageRecorded = false
@@ -94,9 +109,35 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
 
+    private val lockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (!::lockStateTracker.isInitialized) return
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> lockStateTracker.onScreenOff()
+                Intent.ACTION_SCREEN_ON -> {
+                    lockStateTracker.onScreenOn()
+                    lockStateTracker.updateFromSystem(queryDeviceLockState())
+                }
+                Intent.ACTION_USER_PRESENT -> lockStateTracker.onUserPresent()
+            }
+            serviceScope.launch { reconcileDeviceLockState() }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         repository = (application as TimePriceApplication).repository
+        lockStateTracker = LockStateTracker(queryDeviceLockState())
+        ContextCompat.registerReceiver(
+            this,
+            lockReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         frameThread = HandlerThread("TimePriceFrames").also { it.start() }
         frameHandler = Handler(frameThread.looper)
         ocrEngine = OcrEngine()
@@ -114,7 +155,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         serviceScope.launch {
             repository.settings.collectLatest { settings ->
                 val price = lastPrice
-                if (price != null && !capturePaused && !overlayHidden && !ownForegroundBlocked &&
+                if (price != null && !capturePaused && !overlayHidden && !ownForegroundBlocked && !deviceLockedBlocked &&
                     repository.recognition.value.status == RecognitionStatus.RUNNING
                 ) {
                     overlay.showPrice(price, settings)
@@ -169,6 +210,9 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         capturePaused = false
         overlayHidden = false
         ownForegroundBlocked = false
+        deviceLockedBlocked = false
+        lockPreviousStatus = null
+        lockPreviousMessage = null
         lastPrice = null
         awaitingConfirmation = true
         currentPageRecorded = false
@@ -176,6 +220,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         nextAllowedAt = 0L
         detector.reset()
         debouncer.reset()
+        protectedFrameDetector.reset()
         overlay.showSearching()
         if (!overlay.attach()) {
             failBeforeStart("无法显示悬浮卡片，请检查悬浮窗权限")
@@ -190,7 +235,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
             RecognitionUiState(
                 status = RecognitionStatus.RUNNING,
                 message = "正在识别价格，请停留在商品详情页",
-                overlayAttached = true
+                overlayAttached = true,
+                foregroundAlive = true
             )
         )
         updateNotification()
@@ -240,10 +286,15 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                     activeProduct = null,
                     activeWorkMinutes = null,
                     overlayHidden = false,
-                    overlayAttached = true
+                    overlayAttached = true,
+                    foregroundAlive = true
                 )
             }
-            if (OwnAppVisibility.isVisible() || SourceAppResolver.isOwnPackageForeground(this)) {
+            val observedLock = queryDeviceLockState()
+            lockStateTracker.updateFromSystem(observedLock)
+            if (observedLock.blocksRecognition) {
+                enterDeviceLockedState()
+            } else if (OwnAppVisibility.isVisible() || SourceAppResolver.isOwnPackageForeground(this)) {
                 enterOwnForegroundBlocked(force = true)
             } else {
                 updateNotification()
@@ -261,11 +312,37 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     }
 
     private fun onFrameAvailable(provider: ImageReader, generation: Int) {
-        if (generation != captureGeneration || capturePaused || overlayHidden) {
+        if (generation != captureGeneration) {
             runCatching { provider.acquireLatestImage()?.close() }
             return
         }
         val now = SystemClock.elapsedRealtime()
+        if (deviceLockedBlocked) {
+            if (now - lastSystemLockProbeAt >= LOCK_PROBE_MS) {
+                lastSystemLockProbeAt = now
+                val observed = queryDeviceLockState()
+                lockStateTracker.updateFromSystem(observed)
+                if (!observed.blocksRecognition) {
+                    serviceScope.launch { leaveDeviceLockedState() }
+                }
+            }
+            runCatching { provider.acquireLatestImage()?.close() }
+            return
+        }
+        if (now - lastSystemLockProbeAt >= LOCK_PROBE_MS) {
+            lastSystemLockProbeAt = now
+            val observed = queryDeviceLockState()
+            lockStateTracker.updateFromSystem(observed)
+            if (observed.blocksRecognition) {
+                serviceScope.launch { enterDeviceLockedState() }
+                runCatching { provider.acquireLatestImage()?.close() }
+                return
+            }
+        }
+        if (capturePaused || overlayHidden) {
+            runCatching { provider.acquireLatestImage()?.close() }
+            return
+        }
         if (OwnAppVisibility.isVisible()) {
             if (!ownForegroundBlocked) {
                 serviceScope.launch { enterOwnForegroundBlocked() }
@@ -350,12 +427,25 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
 
     private suspend fun processFrame(bitmap: Bitmap, generation: Int, overlayBounds: Bounds?) {
         try {
-            if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked) return
+            if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked || deviceLockedBlocked) return
             if (OwnAppVisibility.isVisible() || SourceAppResolver.isOwnPackageForeground(this)) {
                 withContext(Dispatchers.Main.immediate) { enterOwnForegroundBlocked() }
                 return
             }
-            val change = detector.observe(LumaChangeDetector.sample(bitmap))
+            // Exclude our own card before judging whether the authorized frame
+            // carries any usable information (protected windows may render black).
+            maskOverlay(bitmap, overlayBounds)
+            val samples = LumaChangeDetector.sample(bitmap)
+            val protection = protectedFrameDetector.observe(samples)
+            if (protection.shouldStop) {
+                withContext(Dispatchers.Main.immediate) { handleProtectedContentDetected(generation) }
+                return
+            }
+            if (protection.suspicious) {
+                withContext(Dispatchers.Main.immediate) { handleSuspiciousBlackFrame(generation) }
+                return
+            }
+            val change = detector.observe(samples)
             val mustConfirm = awaitingConfirmation
             if (change == ScreenChange.SAME && !mustConfirm) return
 
@@ -364,7 +454,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                 awaitingConfirmation = true
                 currentPageRecorded = false
                 withContext(Dispatchers.Main.immediate) {
-                    if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked &&
+                    if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked && !deviceLockedBlocked &&
                         repository.recognition.value.status == RecognitionStatus.RUNNING
                     ) {
                         lastPrice = null
@@ -383,9 +473,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                 }
             }
 
-            maskOverlay(bitmap, overlayBounds)
             val blocks = ocrEngine.recognize(bitmap)
-            if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked) return
+            if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked || deviceLockedBlocked) return
             val outcome = parser.parse(blocks, bitmap.width, bitmap.height)
             val update = debouncer.submit(outcome)
             when {
@@ -398,7 +487,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                 update.pendingConfirmation -> {
                     awaitingConfirmation = true
                     withContext(Dispatchers.Main.immediate) {
-                        if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked &&
+                        if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked && !deviceLockedBlocked &&
                             repository.recognition.value.status == RecognitionStatus.RUNNING
                         ) {
                             lastPrice = null
@@ -431,7 +520,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
             nextAllowedAt = SystemClock.elapsedRealtime() + backoff
             awaitingConfirmation = true
             withContext(Dispatchers.Main.immediate) {
-                if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked &&
+                if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked && !deviceLockedBlocked &&
                     repository.recognition.value.status == RecognitionStatus.RUNNING
                 ) {
                     repository.updateRecognition {
@@ -445,7 +534,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     }
 
     private suspend fun handleCommitted(outcome: PriceOutcome, generation: Int) {
-        if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked ||
+        if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked || deviceLockedBlocked ||
             repository.recognition.value.status != RecognitionStatus.RUNNING
         ) return
         if (outcome.type != PriceOutcomeType.PRICE || outcome.price == null) {
@@ -521,12 +610,202 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         )
     }
 
+    private fun queryDeviceLockState(): DeviceLockState {
+        return runCatching {
+            val power = getSystemService(PowerManager::class.java)
+            val keyguard = getSystemService(KeyguardManager::class.java)
+            val interactive = power?.isInteractive ?: true
+            val locked = keyguard?.isDeviceLocked == true || keyguard?.isKeyguardLocked == true
+            DeviceLockState(interactive = interactive, locked = locked)
+        }.getOrDefault(DeviceLockState(interactive = true, locked = false))
+    }
+
+    private fun reconcileDeviceLockState() {
+        val observed = queryDeviceLockState()
+        lockStateTracker.updateFromSystem(observed)
+        if (observed.blocksRecognition) enterDeviceLockedState() else leaveDeviceLockedState()
+    }
+
+    /**
+     * BUG-D-205: freeze all processing and remove the overlay immediately on
+     * screen-off/keyguard. The MediaProjection session is left untouched so a
+     * still-valid session can resume after unlock; system onStop still follows
+     * the normal full-release path.
+     */
+    private fun enterDeviceLockedState() {
+        if (deviceLockedBlocked) return
+        val current = repository.recognition.value
+        if (!foregroundStarted && !current.foregroundAlive) return
+        if (current.status == RecognitionStatus.IDLE) return
+        deviceLockedBlocked = true
+        lastSystemLockProbeAt = SystemClock.elapsedRealtime()
+        lockPreviousStatus = current.status
+        lockPreviousMessage = current.message
+        overlayWasVisibleBeforeLock = overlay.isAttached && !overlayHidden
+        awaitingConfirmation = true
+        currentPageRecorded = false
+        lastPrice = null
+        failureStreak = 0
+        nextAllowedAt = 0L
+        detector.reset()
+        debouncer.reset()
+        protectedFrameDetector.reset()
+        overlay.detach()
+        repository.updateRecognition {
+            it.copy(
+                status = if (it.status == RecognitionStatus.RUNNING) RecognitionStatus.PAUSED else it.status,
+                message = "屏幕已锁定，识别已暂停并隐藏卡片",
+                activePrice = null,
+                activeProduct = null,
+                activeWorkMinutes = null,
+                overlayAttached = false,
+                foregroundAlive = true
+            )
+        }
+        updateNotification()
+    }
+
+    private fun leaveDeviceLockedState() {
+        if (!deviceLockedBlocked) return
+        if (queryDeviceLockState().blocksRecognition) return
+        val previous = lockPreviousStatus
+        val previousMessage = lockPreviousMessage
+        val restoreOverlay = overlayWasVisibleBeforeLock && !overlayHidden && Settings.canDrawOverlays(this)
+        deviceLockedBlocked = false
+        lockPreviousStatus = null
+        lockPreviousMessage = null
+        overlayWasVisibleBeforeLock = false
+        if (previous == null) return
+
+        if (previous == RecognitionStatus.ERROR) {
+            if (restoreOverlay) {
+                val prefs = repository.preferences.value
+                overlay.updateAppearance(prefs.overlayOpacity, prefs.displayMode)
+                if (overlay.attach()) overlay.showProtectedContentWarning()
+            }
+            repository.updateRecognition {
+                it.copy(
+                    status = RecognitionStatus.ERROR,
+                    message = previousMessage ?: "当前页面不允许截屏，已停止识别；请切换到正常页面后重新开启",
+                    activePrice = null,
+                    activeProduct = null,
+                    activeWorkMinutes = null,
+                    overlayAttached = overlay.isAttached,
+                    foregroundAlive = true
+                )
+            }
+            updateNotification()
+            return
+        }
+        if (mediaProjection == null || !foregroundStarted) return
+
+        if (previous == RecognitionStatus.RUNNING) {
+            capturePaused = false
+            awaitingConfirmation = true
+            currentPageRecorded = false
+            lastPrice = null
+            failureStreak = 0
+            nextAllowedAt = 0L
+            lastCaptureAt = 0L
+            detector.reset()
+            debouncer.reset()
+            protectedFrameDetector.reset()
+            val ownForeground = OwnAppVisibility.isVisible() || SourceAppResolver.isOwnPackageForeground(this)
+            if (restoreOverlay) {
+                val prefs = repository.preferences.value
+                overlay.updateAppearance(prefs.overlayOpacity, prefs.displayMode)
+                if (overlay.attach()) {
+                    if (ownForeground) overlay.showWaitingForOtherApp() else overlay.showSearching()
+                }
+            }
+            repository.updateRecognition {
+                it.copy(
+                    status = RecognitionStatus.RUNNING,
+                    message = if (overlayHidden) "屏幕已解锁，悬浮窗保持隐藏" else "屏幕已解锁，正在重新确认当前价格",
+                    activePrice = null,
+                    activeProduct = null,
+                    activeWorkMinutes = null,
+                    overlayAttached = overlay.isAttached,
+                    foregroundAlive = true
+                )
+            }
+            updateNotification()
+            if (ownForeground) enterOwnForegroundBlocked(force = true)
+        } else {
+            // The user had manually paused before lock; unlocking never resumes it.
+            if (restoreOverlay) {
+                val prefs = repository.preferences.value
+                overlay.updateAppearance(prefs.overlayOpacity, prefs.displayMode)
+                if (overlay.attach()) overlay.showPaused()
+            }
+            repository.updateRecognition {
+                it.copy(
+                    status = RecognitionStatus.PAUSED,
+                    message = "屏幕已解锁，识别仍保持暂停",
+                    activePrice = null,
+                    activeProduct = null,
+                    activeWorkMinutes = null,
+                    overlayAttached = overlay.isAttached,
+                    foregroundAlive = true
+                )
+            }
+            updateNotification()
+        }
+    }
+
+    private fun handleSuspiciousBlackFrame(generation: Int) {
+        if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked || deviceLockedBlocked) return
+        if (repository.recognition.value.status != RecognitionStatus.RUNNING) return
+        lastPrice = null
+        if (!overlayHidden) overlay.showSearching()
+        repository.updateRecognition {
+            it.copy(
+                message = "画面信息不足，正在确认页面是否可识别",
+                activePrice = null,
+                activeProduct = null,
+                activeWorkMinutes = null,
+                overlayAttached = overlay.isAttached
+            )
+        }
+        updateNotification()
+    }
+
+    private fun handleProtectedContentDetected(generation: Int) {
+        if (generation != captureGeneration || capturePaused || ownForegroundBlocked || deviceLockedBlocked) return
+        if (repository.recognition.value.status != RecognitionStatus.RUNNING) return
+        capturePaused = true
+        awaitingConfirmation = true
+        currentPageRecorded = true
+        lastPrice = null
+        failureStreak = 0
+        nextAllowedAt = 0L
+        detector.reset()
+        debouncer.reset()
+        protectedFrameDetector.reset()
+        // Stop and release MediaProjection; do not attempt to bypass protected output.
+        releaseCapture(stopProjection = true)
+        if (!overlayHidden) overlay.showProtectedContentWarning()
+        repository.updateRecognition {
+            it.copy(
+                status = RecognitionStatus.ERROR,
+                message = "当前页面不允许截屏，已停止识别；请切换到正常页面后重新开启",
+                activePrice = null,
+                activeProduct = null,
+                activeWorkMinutes = null,
+                overlayAttached = overlay.isAttached,
+                foregroundAlive = true
+            )
+        }
+        updateNotification()
+    }
+
     /**
      * The primary self-screen guard comes from Activity lifecycle callbacks and
      * needs no permission. An authorized UsageStats result can also enter this
      * state when it explicitly identifies our own package.
      */
     private fun enterOwnForegroundBlocked(force: Boolean = false) {
+        if (deviceLockedBlocked) return
         if (mediaProjection == null || capturePaused || repository.recognition.value.status != RecognitionStatus.RUNNING) return
         if (ownForegroundBlocked && !force) return
         ownForegroundBlocked = true
@@ -538,6 +817,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         nextAllowedAt = 0L
         detector.reset()
         debouncer.reset()
+        protectedFrameDetector.reset()
         if (!overlayHidden) overlay.showWaitingForOtherApp()
         repository.updateRecognition {
             it.copy(
@@ -553,6 +833,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     }
 
     private fun leaveOwnForegroundBlocked() {
+        if (deviceLockedBlocked) return
         if (!ownForegroundBlocked) return
         ownForegroundBlocked = false
         if (mediaProjection == null || capturePaused || overlayHidden ||
@@ -566,6 +847,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         lastCaptureAt = 0L
         detector.reset()
         debouncer.reset()
+        protectedFrameDetector.reset()
         overlay.showSearching()
         repository.updateRecognition {
             it.copy(
@@ -581,11 +863,14 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     }
 
     private fun pauseRecognition() {
+        reconcileDeviceLockState()
+        if (deviceLockedBlocked) return
         if (mediaProjection == null || repository.recognition.value.status != RecognitionStatus.RUNNING) return
         capturePaused = true
         awaitingConfirmation = true
         detector.reset()
         debouncer.reset()
+        protectedFrameDetector.reset()
         if (!overlayHidden) overlay.showPaused()
         repository.updateRecognition {
             it.copy(
@@ -598,11 +883,14 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     }
 
     private fun resumeRecognition() {
+        reconcileDeviceLockState()
+        if (deviceLockedBlocked) return
         if (mediaProjection == null || repository.recognition.value.status != RecognitionStatus.PAUSED) return
         capturePaused = false
         awaitingConfirmation = true
         detector.reset()
         debouncer.reset()
+        protectedFrameDetector.reset()
         failureStreak = 0
         nextAllowedAt = 0L
         lastCaptureAt = 0L
@@ -640,12 +928,15 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     }
 
     private fun hideOverlay() {
+        reconcileDeviceLockState()
+        if (deviceLockedBlocked) return
         val current = repository.recognition.value.status
         if (current != RecognitionStatus.RUNNING && current != RecognitionStatus.PAUSED) return
         overlayHidden = true
         overlay.detach()
         detector.reset()
         debouncer.reset()
+        protectedFrameDetector.reset()
         lastPrice = null
         awaitingConfirmation = true
         repository.updateRecognition {
@@ -663,6 +954,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     }
 
     private fun showOverlay() {
+        reconcileDeviceLockState()
+        if (deviceLockedBlocked) return
         val current = repository.recognition.value.status
         if (current != RecognitionStatus.RUNNING && current != RecognitionStatus.PAUSED) return
         if (!Settings.canDrawOverlays(this)) {
@@ -681,6 +974,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         }
         detector.reset()
         debouncer.reset()
+        protectedFrameDetector.reset()
         awaitingConfirmation = true
         lastPrice = null
         failureStreak = 0
@@ -722,6 +1016,9 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         terminating = true
         capturePaused = true
         ownForegroundBlocked = false
+        deviceLockedBlocked = false
+        lockPreviousStatus = null
+        lockPreviousMessage = null
         captureGeneration += 1
         releaseCapture(stopProjection = true)
         overlay.detach()
@@ -799,15 +1096,29 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     override fun onDestroy() {
         captureGeneration += 1
         capturePaused = true
+        deviceLockedBlocked = false
+        runCatching { unregisterReceiver(lockReceiver) }
         val active = repository.recognition.value.status
         if (!terminating && active != RecognitionStatus.IDLE) {
             repository.updatePreferences { it.copy(autoRecognition = false) }
-            repository.setRecognition(
-                RecognitionUiState(
-                    status = RecognitionStatus.ERROR,
-                    message = "识别服务意外停止，请重新开启并授权"
+            if (active == RecognitionStatus.ERROR) {
+                repository.updateRecognition {
+                    it.copy(
+                        foregroundAlive = false,
+                        overlayAttached = false,
+                        activePrice = null,
+                        activeProduct = null,
+                        activeWorkMinutes = null
+                    )
+                }
+            } else {
+                repository.setRecognition(
+                    RecognitionUiState(
+                        status = RecognitionStatus.ERROR,
+                        message = "识别服务意外停止，请重新开启并授权"
+                    )
                 )
-            )
+            }
         }
         releaseCapture(stopProjection = true)
         overlay.detach()
@@ -845,6 +1156,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     }
 
     private fun notificationText(): String {
+        if (deviceLockedBlocked) return "屏幕已锁定 · 识别已暂停，悬浮卡片已隐藏"
         val state = repository.recognition.value
         val price = state.activePrice
         val minutes = state.activeWorkMinutes
@@ -860,6 +1172,12 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                 if (state.overlayHidden) "悬浮窗已隐藏 · 服务继续运行" else summary
             else -> summary
         }
+    }
+
+    private fun notificationTitle(): String = when {
+        deviceLockedBlocked -> "时价已暂停 · 屏幕已锁定"
+        repository.recognition.value.status == RecognitionStatus.ERROR -> "时价已停止识别"
+        else -> "时价正在运行"
     }
 
     private fun buildNotification(text: String): Notification {
@@ -882,16 +1200,20 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         )
         @Suppress("DEPRECATION")
         builder.setSmallIcon(R.drawable.ic_stat_timeprice)
-            .setContentTitle("时价正在运行")
+            .setContentTitle(notificationTitle())
             .setContentText(text)
             .setContentIntent(openIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .addAction(action(toggleAction, toggleLabel))
-            .addAction(action(hideAction, hideLabel))
-            .addAction(action(ACTION_STOP, "停止"))
+        if (deviceLockedBlocked || status == RecognitionStatus.ERROR) {
+            builder.addAction(action(ACTION_STOP, "停止"))
+        } else {
+            builder.addAction(action(toggleAction, toggleLabel))
+                .addAction(action(hideAction, hideLabel))
+                .addAction(action(ACTION_STOP, "停止"))
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         }
@@ -944,6 +1266,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         private const val MAX_OCR_EDGE = 1600
         private const val DUPLICATE_HISTORY_WINDOW_MS = 15_000L
         private const val GUARD_RECHECK_MS = 500L
+        private const val LOCK_PROBE_MS = 250L
         const val ACTION_START = "com.timeprice.app.action.START_RECOGNITION"
         const val ACTION_PAUSE = "com.timeprice.app.action.PAUSE_RECOGNITION"
         const val ACTION_RESUME = "com.timeprice.app.action.RESUME_RECOGNITION"

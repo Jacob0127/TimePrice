@@ -42,7 +42,7 @@ class OverlayController(
         fun onPositionChanged(x: Int, y: Int)
     }
 
-    private enum class Phase { SEARCHING, WAITING_FOR_PAGE, PRICE, UNKNOWN, PAUSED }
+    private enum class Phase { SEARCHING, WAITING_FOR_PAGE, PRICE, UNKNOWN, PAUSED, PROTECTED }
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val root = LinearLayout(context)
@@ -269,6 +269,21 @@ class OverlayController(
         syncWindow()
     }
 
+    fun showProtectedContentWarning() {
+        phase = Phase.PROTECTED
+        result = null
+        primaryLabel.text = "安全保护"
+        primaryText.text = "当前页面不允许截屏，已停止识别"
+        primaryText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+        details.visibility = if (expanded) View.VISIBLE else View.GONE
+        priceText.text = "检测到受保护画面，未读取任何内容"
+        rateText.text = "请切换到正常购物页面后重新开启"
+        daysText.text = "重新开启前不会继续识别"
+        footer.visibility = View.GONE
+        expandButton.visibility = View.GONE
+        syncWindow()
+    }
+
     fun showUnknown() {
         phase = Phase.UNKNOWN
         result = null
@@ -306,6 +321,7 @@ class OverlayController(
         when (phase) {
             Phase.SEARCHING -> showSearching()
             Phase.WAITING_FOR_PAGE -> showWaitingForOtherApp()
+            Phase.PROTECTED -> showProtectedContentWarning()
             Phase.PAUSED -> showPaused()
             Phase.UNKNOWN -> showUnknown()
             Phase.PRICE -> {

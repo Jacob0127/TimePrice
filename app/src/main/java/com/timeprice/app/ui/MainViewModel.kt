@@ -35,7 +35,8 @@ data class MainUiState(
     val usageAccessPermission: Boolean = false
 ) {
     val serviceActive: Boolean
-        get() = recognition.status == RecognitionStatus.RUNNING ||
+        get() = recognition.foregroundAlive ||
+            recognition.status == RecognitionStatus.RUNNING ||
             recognition.status == RecognitionStatus.PAUSED ||
             recognition.status == RecognitionStatus.STARTING
 }
@@ -150,7 +151,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun stopRecognition() {
         val status = repository.recognition.value.status
-        if (status == RecognitionStatus.STARTING || status == RecognitionStatus.RUNNING || status == RecognitionStatus.PAUSED) {
+        if (status == RecognitionStatus.STARTING || status == RecognitionStatus.RUNNING ||
+            status == RecognitionStatus.PAUSED || status == RecognitionStatus.ERROR
+        ) {
             ScreenCaptureService.dispatchCommand(app, ScreenCaptureService.ACTION_STOP)
         } else {
             repository.updatePreferences { it.copy(autoRecognition = false) }

@@ -345,6 +345,7 @@ fun ServiceScreen(
                     Text("前台识别服务", style = MaterialTheme.typography.titleMedium, color = Ink)
                     Text(
                         when {
+                            recognition.status == RecognitionStatus.ERROR && recognition.foregroundAlive -> "警示服务仍在运行；屏幕捕获与 OCR 已停止"
                             running && recognition.overlayHidden -> "服务正在运行，悬浮窗已隐藏"
                             running -> "服务正在运行"
                             paused -> "服务仍在，识别暂停"
@@ -391,6 +392,19 @@ fun ServiceScreen(
                 Spacer(Modifier.height(9.dp))
                 SecondaryAction(text = "停止并清除当前状态", onClick = onStopRecognition, modifier = Modifier.fillMaxWidth())
             }
+        } else if (recognition.status == RecognitionStatus.ERROR) {
+            PrimaryAction(
+                text = "重新开启识别",
+                onClick = onEnableRecognition,
+                modifier = Modifier.fillMaxWidth().testTag("service_reenable")
+            )
+            Spacer(Modifier.height(10.dp))
+            SecondaryAction(
+                text = "停止并关闭警示卡片",
+                onClick = onStopRecognition,
+                modifier = Modifier.fillMaxWidth().testTag("service_stop"),
+                contentColor = Danger
+            )
         } else {
             PrimaryAction(
                 text = if (paused) "继续识别" else "暂停识别",

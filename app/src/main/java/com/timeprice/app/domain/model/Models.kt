@@ -69,7 +69,8 @@ data class RecognitionUiState(
     val activeProduct: String? = null,
     val activeWorkMinutes: Long? = null,
     val overlayHidden: Boolean = false,
-    val overlayAttached: Boolean = false
+    val overlayAttached: Boolean = false,
+    val foregroundAlive: Boolean = false
 )
 
 const val SOURCE_UNAVAILABLE = "来源未授权"

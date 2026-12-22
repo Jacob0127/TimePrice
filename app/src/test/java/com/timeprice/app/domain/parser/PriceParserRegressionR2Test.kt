@@ -165,6 +165,12 @@ class PriceParserRegressionR2Test {
         assertEquals(PriceOutcomeType.PRICE, outcome.type)
         assertEquals(680.0, outcome.price ?: -1.0, 0.0)
         assertEquals("静音保温杯", outcome.productName)
+        // M3 fixture screenshots are actually 1280x800 landscape. The explicit
+        // title sits ~212px above the price and must still be associated.
+        val landscape = PriceParser.parse(blocks, 1280, 800, Bounds(0, 0, 410, 330))
+        assertEquals(PriceOutcomeType.PRICE, landscape.type)
+        assertEquals(680.0, landscape.price ?: -1.0, 0.0)
+        assertEquals("静音保温杯", landscape.productName)
     }
 
     @Test
@@ -273,6 +279,18 @@ class PriceParserRegressionR2Test {
         )
         assertEquals(PriceOutcomeType.PRICE, separateLabel.type)
         assertEquals(168.0, separateLabel.price ?: -1.0, 0.0)
+
+        val explicitMember = PriceParser.parse(
+            listOf(
+                OcrBlock("商品名称：静音保温杯", Bounds(433, 148, 804, 187)),
+                OcrBlock("会员专享价：￥168", Bounds(100, 300, 800, 380))
+            ),
+            1280,
+            800
+        )
+        assertEquals(PriceOutcomeType.PRICE, explicitMember.type)
+        assertEquals(168.0, explicitMember.price ?: -1.0, 0.0)
+        assertEquals("静音保温杯", explicitMember.productName)
     }
 
     @Test
@@ -294,5 +312,30 @@ class PriceParserRegressionR2Test {
         assertPrice(680.0, "原价¥800 到手价¥680")
         assertPrice(699.0, "活动价¥699 包邮")
         assertPrice(699.0, "活动价¥699, 包邮")
+    }
+
+    @Test
+    fun landscapeProductNameWindowDoesNotCrossUnrelatedProductOrFarHorizontalColumn() {
+        val farAbove = PriceParser.parse(
+            listOf(
+                OcrBlock("商品名称：另一个商品", Bounds(433, 40, 800, 80)),
+                OcrBlock("到手价：¥680", Bounds(556, 680, 900, 740))
+            ),
+            1280,
+            800
+        )
+        assertEquals(PriceOutcomeType.PRICE, farAbove.type)
+        assertNull(farAbove.productName)
+
+        val farSideColumn = PriceParser.parse(
+            listOf(
+                OcrBlock("商品名称：左侧无关推荐", Bounds(20, 140, 240, 180)),
+                OcrBlock("到手价：¥680", Bounds(950, 300, 1240, 370))
+            ),
+            1280,
+            800
+        )
+        assertEquals(PriceOutcomeType.PRICE, farSideColumn.type)
+        assertNull(farSideColumn.productName)
     }
 }
