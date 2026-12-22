@@ -64,6 +64,7 @@ fun TimePriceApp(
     onResumeRecognition: () -> Unit,
     onHideOverlay: () -> Unit,
     onShowOverlay: () -> Unit,
+    onOpenPriceReadSettings: () -> Unit,
     onDeleteHistory: (Long) -> Unit,
     onClearHistory: () -> Unit,
     showPermissionDisclosure: Boolean,
@@ -167,7 +168,8 @@ fun TimePriceApp(
                     onPauseRecognition = onPauseRecognition,
                     onResumeRecognition = onResumeRecognition,
                     onHideOverlay = onHideOverlay,
-                    onShowOverlay = onShowOverlay
+                    onShowOverlay = onShowOverlay,
+                    onOpenPriceReadSettings = onOpenPriceReadSettings
                 )
             }
         }

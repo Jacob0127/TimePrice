@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
                     onResumeRecognition = viewModel::resumeRecognition,
                     onHideOverlay = viewModel::hideOverlay,
                     onShowOverlay = viewModel::showOverlay,
+                    onOpenPriceReadSettings = viewModel::openPriceAccessSettings,
                     onDeleteHistory = viewModel::deleteHistory,
                     onClearHistory = viewModel::clearHistory,
                     showPermissionDisclosure = showPermissionDisclosure,

@@ -251,7 +251,8 @@ fun ServiceScreen(
     onPauseRecognition: () -> Unit,
     onResumeRecognition: () -> Unit,
     onHideOverlay: () -> Unit,
-    onShowOverlay: () -> Unit
+    onShowOverlay: () -> Unit,
+    onOpenPriceReadSettings: () -> Unit
 ) {
     val recognition = state.recognition
     val active = state.serviceActive
@@ -340,6 +341,14 @@ fun ServiceScreen(
                 deniedText = "未授权"
             )
             ThinDivider()
+            PermissionRow(
+                label = "价格读取（原位覆盖，可选）",
+                detail = "仅读取购物页公开显示的价格文字，用来在工时盖住原价后继续更新；不读取输入、密码或聊天，不点击页面。",
+                granted = state.priceReadPermission,
+                grantedText = "已开启",
+                deniedText = "未开启"
+            )
+            ThinDivider()
             Row(modifier = Modifier.fillMaxWidth().padding(top = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("前台识别服务", style = MaterialTheme.typography.titleMedium, color = Ink)
@@ -378,6 +387,22 @@ fun ServiceScreen(
             },
             style = MaterialTheme.typography.bodySmall,
             color = if (state.usageAccessPermission) Muted else Accent,
+            modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
+        )
+        Spacer(Modifier.height(10.dp))
+        SecondaryAction(
+            text = if (state.priceReadPermission) "管理价格读取（原位覆盖）" else "开启价格读取，原位覆盖原价",
+            onClick = onOpenPriceReadSettings,
+            modifier = Modifier.fillMaxWidth().testTag("service_price_read")
+        )
+        Text(
+            if (state.priceReadPermission) {
+                "原位覆盖已启用：工时以实色盖住原价，读取页面已公开的价格文字来更新；可在系统设置随时关闭。"
+            } else {
+                "未开启时，自动识别仍可用，工时显示在价格旁，不遮住原价。开启系统“价格读取”后，才会盖住原价并尝试持续更新。"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = if (state.priceReadPermission) Muted else Accent,
             modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
         )
         Spacer(Modifier.height(18.dp))
@@ -434,9 +459,9 @@ fun ServiceScreen(
             corner = 20.dp,
             contentPadding = PaddingValues(17.dp)
         ) {
-            Text("关于截屏与隐私", style = MaterialTheme.typography.titleMedium, color = Ink)
+            Text("关于截屏、价格读取与隐私", style = MaterialTheme.typography.titleMedium, color = Ink)
             Text(
-                "只有你主动开启并由系统确认后，应用才读取屏幕。画面在内存中识别，不保存截图、不上传。停止或会话被系统结束时，会释放捕获与悬浮窗；再次使用需要重新授权。",
+                "只有你主动开启并由系统确认后，应用才读取屏幕。画面在内存中识别，不保存截图、不上传。可选的价格读取服务只处理页面公开的价格文字，不执行点击，不采集输入、密码或聊天；只在本机使用，可随时在系统设置关闭。停止或会话被系统结束时，会释放捕获与悬浮窗；再次使用需要重新授权。",
                 style = MaterialTheme.typography.bodySmall,
                 color = Muted,
                 modifier = Modifier.padding(top = 5.dp)

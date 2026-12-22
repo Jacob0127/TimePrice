@@ -14,14 +14,50 @@ data class DebounceUpdate(
 class PriceDebouncer {
     private var pendingKey: String? = null
     private var committedKey: String? = null
+    private var pendingStableIdentity: String? = null
+    private var committedStableIdentity: String? = null
 
     fun reset() {
         pendingKey = null
         committedKey = null
+        pendingStableIdentity = null
+        committedStableIdentity = null
     }
 
     fun submit(outcome: PriceOutcome): DebounceUpdate {
+        return submit(outcome, identity = null)
+    }
+
+    /**
+     * Confirms a price from a second, independent view of the same page.
+     * Without [identity], the existing OCR debounce semantics are unchanged.
+     */
+    fun submit(outcome: PriceOutcome, identity: String?): DebounceUpdate {
         val key = keyOf(outcome)
+        if (identity != null) {
+            val stable = priceKeyOf(outcome) + "|page:" + identity
+            if (stable == committedStableIdentity && outcome.type == PriceOutcomeType.PRICE) {
+                pendingKey = null
+                return DebounceUpdate(pendingConfirmation = false)
+            }
+            if (stable == pendingStableIdentity) {
+                pendingKey = null
+                return DebounceUpdate(pendingConfirmation = false)
+            }
+            val pendingIdentity = pendingStableIdentity
+            if (pendingIdentity != null && pendingIdentity.startsWith(priceKeyOf(outcome) + "|")) {
+                // Two different snapshots of the same foreground page agree.
+                pendingStableIdentity = null
+                committedStableIdentity = stable
+                pendingKey = null
+                committedKey = key
+                return DebounceUpdate(committed = outcome, pendingConfirmation = false)
+            } else {
+                pendingStableIdentity = stable
+                pendingKey = key
+                return DebounceUpdate(pendingConfirmation = true)
+            }
+        }
         if (outcome.type == PriceOutcomeType.PRICE && outcome.productName.isNullOrBlank()) {
             val committed = committedKey
             if (committed != null && committed.startsWith(priceKeyOf(outcome) + "|name:")) {

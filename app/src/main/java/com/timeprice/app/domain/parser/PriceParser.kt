@@ -1,5 +1,7 @@
 package com.timeprice.app.domain.parser
 
+import com.timeprice.app.recognition.OcrLine
+
 import java.math.BigDecimal
 import kotlin.math.abs
 import kotlin.math.max
@@ -30,8 +32,65 @@ data class PriceOutcome(
     val score: Int = 0,
     val productName: String? = null,
     val rawText: String = "",
-    val reason: String = ""
+    val reason: String = "",
+    /** Bounds of the whole OCR line containing the confirmed price; null unless uniquely confirmed. */
+    val priceBounds: Bounds? = null,
+    /** Narrow amount-only bounds (symbol + digits + suffix) when the OCR engine provides symbols. */
+    val amountBounds: Bounds? = null
 )
+
+/**
+ * Finds the narrow box for the chosen match within its OCR line. It uses the
+ * actual symbol boxes from the OCR engine, so labels such as 到手价 stay visible.
+ * Returns null when the symbol layout is unavailable or inconsistent.
+ */
+object AmountBoundsResolver {
+    fun resolve(line: OcrLine, outcome: PriceOutcome): Bounds? {
+        if (outcome.type != PriceOutcomeType.PRICE || outcome.price == null) return null
+        val symbols = line.symbols
+        if (symbols.isEmpty()) return null
+        val compact = line.text.filterNot { it.isWhitespace() }
+        if (compact.isEmpty()) return null
+        val matched = symbols.joinToString("") { it.text }.filterNot { it.isWhitespace() }
+        if (matched.isEmpty()) return null
+        // rawText can legitimately include the label (e.g. 到手价：¥680).
+        // Locate the numeric token whose value equals the confirmed amount,
+        // then include its immediately attached currency symbol/unit only.
+        val expected = BigDecimal.valueOf(outcome.price).stripTrailingZeros().toPlainString()
+        val number = NUMBER_TOKEN.find(matched)?.takeIf {
+            it.value.replace(",", "").toBigDecimalOrNull()?.stripTrailingZeros()?.toPlainString() == expected
+        } ?: return null
+        var start = number.range.first
+        var end = number.range.last
+        if (start > 0 && matched[start - 1] in "¥￥") start -= 1
+        if (end + 1 < matched.length && matched[end + 1] in "元块") end += 1
+        // Map compact character indexes back to symbol boxes. A symbol can be
+        // more than one character in some scripts, so walk its text length.
+        var cursor = 0
+        var left: Int? = null
+        var top: Int? = null
+        var right: Int? = null
+        var bottom: Int? = null
+        for (symbol in symbols) {
+            val len = symbol.text.filterNot { it.isWhitespace() }.length
+            if (len == 0) continue
+            val symbolStart = cursor
+            val symbolEnd = cursor + len - 1
+            if (symbolEnd >= start && symbolStart <= end) {
+                left = if (left == null) symbol.bounds.left else minOf(left!!, symbol.bounds.left)
+                top = if (top == null) symbol.bounds.top else minOf(top!!, symbol.bounds.top)
+                right = if (right == null) symbol.bounds.right else maxOf(right!!, symbol.bounds.right)
+                bottom = if (bottom == null) symbol.bounds.bottom else maxOf(bottom!!, symbol.bounds.bottom)
+            }
+            cursor += len
+        }
+        if (left == null || top == null || right == null || bottom == null) return null
+        val resolved = Bounds(left!!, top!!, right!!, bottom!!)
+        return resolved.takeIf { it.width > 0 && it.height > 0 && it.intersectionArea(line.bounds) > 0 }
+    }
+
+    private val NUMBER_TOKEN = Regex("(?<![0-9])(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\\.[0-9]{1,2})?(?![0-9])")
+}
 
 /**
  * Converts OCR lines into a conservative current-price decision. Every amount
@@ -149,7 +208,9 @@ object PriceParser {
             price = best.match.value,
             score = best.score,
             productName = best.productName,
-            rawText = best.match.raw
+            rawText = best.match.raw,
+            priceBounds = ordered.getOrNull(best.match.blockIndex)?.bounds,
+            amountBounds = null
         )
     }
 

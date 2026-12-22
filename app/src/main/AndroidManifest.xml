@@ -39,6 +39,19 @@
             android:exported="false"
             android:foregroundServiceType="mediaProjection"
             android:stopWithTask="false" />
+        <service
+            android:name=".recognition.PriceAccessibilityReader"
+            android:description="@string/price_accessibility_description"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/timeprice_price_accessibility" />
+        </service>
     </application>
 
 </manifest>

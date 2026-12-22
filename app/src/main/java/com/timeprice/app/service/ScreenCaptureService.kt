@@ -45,7 +45,13 @@ import com.timeprice.app.domain.model.DisplayMode
 import com.timeprice.app.domain.model.HistoryRecord
 import com.timeprice.app.domain.model.RecognitionStatus
 import com.timeprice.app.domain.model.RecognitionUiState
+import com.timeprice.app.domain.overlay.CaptureCoordinateMapper
+import com.timeprice.app.domain.overlay.ConfirmedPriceView
+import com.timeprice.app.domain.overlay.LivePricePolicy
+import com.timeprice.app.domain.overlay.LiveDisplayDecision
+import com.timeprice.app.domain.overlay.LiveDisplayTransition
 import com.timeprice.app.domain.parser.Bounds
+import com.timeprice.app.domain.parser.AmountBoundsResolver
 import com.timeprice.app.domain.parser.PriceDebouncer
 import com.timeprice.app.domain.parser.PriceOutcome
 import com.timeprice.app.domain.parser.PriceOutcomeType
@@ -54,8 +60,10 @@ import com.timeprice.app.recognition.LumaChangeDetector
 import com.timeprice.app.recognition.DeviceLockState
 import com.timeprice.app.recognition.LockStateTracker
 import com.timeprice.app.recognition.OcrEngine
+import com.timeprice.app.recognition.OcrLine
 import com.timeprice.app.recognition.OwnAppVisibility
 import com.timeprice.app.recognition.ProtectedFrameDetector
+import com.timeprice.app.recognition.PriceAccessibilityReader
 import com.timeprice.app.recognition.ScreenChange
 import com.timeprice.app.recognition.SourceAppResolver
 import kotlinx.coroutines.CancellationException
@@ -102,6 +110,11 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     @Volatile private var awaitingConfirmation = true
     @Volatile private var pageRevision = 0L
     @Volatile private var lastPrice: Double? = null
+    @Volatile private var confirmedView: ConfirmedPriceView? = null
+    @Volatile private var displayAnchor: Bounds? = null
+    @Volatile private var lastFrameWidth = 0
+    @Volatile private var lastFrameHeight = 0
+    @Volatile private var anchorMissingSince = 0L
     @Volatile private var lastCaptureAt = 0L
     @Volatile private var nextAllowedAt = 0L
     @Volatile private var failureStreak = 0
@@ -148,6 +161,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         val prefs = repository.preferences.value
         overlay = OverlayController(this, prefs.overlayX, prefs.overlayY, this)
         overlay.updateAppearance(prefs.overlayOpacity, prefs.displayMode)
+        overlay.setCoverMode(PriceAccessibilityReader.snapshot()?.blocks?.isNotEmpty() == true)
 
         serviceScope.launch {
             repository.preferences.collectLatest { latest ->
@@ -160,7 +174,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                 if (price != null && !capturePaused && !overlayHidden && !ownForegroundBlocked && !deviceLockedBlocked &&
                     repository.recognition.value.status == RecognitionStatus.RUNNING
                 ) {
-                    overlay.showPrice(price, settings)
+                    overlay.showPrice(price, settings, displayAnchor)
                     refreshActiveMinutes()
                 }
             }
@@ -216,6 +230,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         lockPreviousStatus = null
         lockPreviousMessage = null
         lastPrice = null
+        confirmedView = null
+        displayAnchor = null
         awaitingConfirmation = true
         pageRevision = 0L
         historyWriteGate.reset()
@@ -449,6 +465,62 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                 withContext(Dispatchers.Main.immediate) { handleSuspiciousBlackFrame(generation) }
                 return
             }
+            // Only after safety checks: optional exposed price text keeps an
+            // opaque cover current when the original digits are hidden from OCR.
+            val accessible = PriceAccessibilityReader.snapshot()
+            val hasExposedPrice = accessible != null && accessible.blocks.isNotEmpty()
+            withContext(Dispatchers.Main.immediate) { overlay.setCoverMode(hasExposedPrice) }
+            if (accessible != null && !hasExposedPrice) {
+                // Accessibility is enabled but this app exposes no usable price
+                // text (for example an image-only page). Use non-destructive
+                // OCR side labels instead of an opaque cover that cannot update.
+                overlay.setCoverMode(false)
+            }
+            if (!overlay.isOpaqueCoverActive()) {
+                // Do not leave an opaque block behind after price-reader access
+                // is revoked; continue below with normal full-screen OCR.
+                // Existing result is re-rendered as the non-destructive side label.
+                awaitingConfirmation = true
+            }
+            if (overlay.isOpaqueCoverActive() && accessible != null && accessible.packageName != packageName) {
+                withContext(Dispatchers.Main.immediate) {
+                    if (generation == captureGeneration && !capturePaused && !overlayHidden &&
+                        repository.recognition.value.status == RecognitionStatus.RUNNING
+                    ) {
+                        lastFrameWidth = screenSize().x
+                        lastFrameHeight = screenSize().y
+                        val semanticOutcome = parser.parse(accessible.blocks, lastFrameWidth, lastFrameHeight)
+                        // Each new processFrame reads the live exposed tree. Two
+                        // successive polls agreeing on the same price confirm it;
+                        // the raw event timestamp/type is not a price identity.
+                        val semanticUpdate = debouncer.submit(semanticOutcome)
+                        if (semanticUpdate.committed != null) {
+                            awaitingConfirmation = false
+                            handleCommitted(semanticOutcome, accessible.blocks, generation, fromAccessibility = true)
+                        } else if (semanticUpdate.pendingConfirmation) {
+                            awaitingConfirmation = true
+                        } else if (semanticOutcome.type != PriceOutcomeType.PRICE) {
+                            val previous = confirmedView
+                            if (previous != null) {
+                                val differentApp = accessible.packageName != lastAccessibilityPackage
+                                if (!differentApp && accessibleTextStillHasPrice(previous.price, accessible.blocks)) {
+                                    // Price text remains in the same app; secondary labels
+                                    // or duplicate nodes may make it ambiguous temporarily.
+                                    // Keep the last trustworthy time at its amount box.
+                                    overlay.showPrice(previous.price, repository.settings.value, displayAnchor)
+                                } else if (differentApp || accessible.blocks.isEmpty() || isStrongPriceEvidence(accessible.blocks)) {
+                                    clearActivePrice()
+                                    overlay.showSearching()
+                                    repository.updateRecognition { it.copy(message = "页面可能已变化，正在确认当前价格", activePrice = null, activeProduct = null, activeWorkMinutes = null, overlayAttached = false) }
+                                    updateNotification()
+                                }
+                            }
+                        }
+                    }
+                }
+                lastAccessibilityPackage = accessible.packageName
+                return
+            }
             val changeDetails = detector.observeDetailed(samples)
             val change = changeDetails.change
             if (change == ScreenChange.CHANGED && changeDetails.majorPageChange) {
@@ -460,35 +532,26 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
             if (change == ScreenChange.CHANGED || change == ScreenChange.FIRST) {
                 debouncer.reset()
                 awaitingConfirmation = true
-                withContext(Dispatchers.Main.immediate) {
-                    if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked && !deviceLockedBlocked &&
-                        repository.recognition.value.status == RecognitionStatus.RUNNING
-                    ) {
-                        lastPrice = null
-                        overlay.showSearching()
-                        repository.updateRecognition {
-                            it.copy(
-                                status = RecognitionStatus.RUNNING,
-                                message = "画面有变化，正在确认当前价格",
-                                activePrice = null,
-                                activeProduct = null,
-                                activeWorkMinutes = null
-                            )
-                        }
-                        updateNotification()
-                    }
-                }
+                // Keep the last confirmed value visible while the new frame is checked.
             }
 
-            val blocks = ocrEngine.recognize(bitmap)
+            val lines = ocrEngine.recognizeLines(bitmap)
+            val blocks = lines.map { com.timeprice.app.domain.parser.OcrBlock(it.text, it.bounds) }
             if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked || deviceLockedBlocked) return
             val outcome = parser.parse(blocks, bitmap.width, bitmap.height)
+            lastFrameWidth = bitmap.width
+            lastFrameHeight = bitmap.height
             val update = debouncer.submit(outcome)
             when {
                 update.committed != null -> {
                     awaitingConfirmation = false
+                    val precise = if (outcome.type == PriceOutcomeType.PRICE) {
+                        val matchedLine = lines.firstOrNull { it.bounds == outcome.priceBounds }
+                        val fromLine = matchedLine?.let { AmountBoundsResolver.resolve(it, outcome) }
+                        outcome.copy(amountBounds = fromLine)
+                    } else outcome
                     withContext(Dispatchers.Main.immediate) {
-                        handleCommitted(outcome, generation)
+                        handleCommitted(precise, blocks, generation)
                     }
                 }
                 update.pendingConfirmation -> {
@@ -497,17 +560,58 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                         if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked && !deviceLockedBlocked &&
                             repository.recognition.value.status == RecognitionStatus.RUNNING
                         ) {
-                            lastPrice = null
-                            overlay.showSearching()
-                            repository.updateRecognition {
-                                it.copy(
-                                    message = if (outcome.type == PriceOutcomeType.PRICE) "正在确认价格，请保持页面稳定"
-                                    else "正在检查当前画面",
-                                    activePrice = null,
-                                    activeWorkMinutes = null
-                                )
+                            val previous = confirmedView
+                            val located = previous?.let { LivePricePolicy.locateAnchor(it, blocks) }
+                            if (previous != null && located != null) {
+                                anchorMissingSince = 0L
+                                val moved = LivePricePolicy.followAnchor(previous, located, blocks)
+                                if (moved != null) {
+                                    confirmedView = previous.copy(frameAnchor = moved)
+                                    val screen = screenSize()
+                                    displayAnchor = CaptureCoordinateMapper.toScreen(moved, lastFrameWidth, lastFrameHeight, screen.x, screen.y) ?: displayAnchor
+                                }
+                                overlay.showPrice(previous.price, repository.settings.value, displayAnchor)
+                            } else if (previous != null) {
+                                val now = SystemClock.elapsedRealtime()
+                                if (anchorMissingSince == 0L) anchorMissingSince = now
+                            val differentPriceAtAnchor = outcome.type == PriceOutcomeType.PRICE &&
+                                outcome.price != null && outcome.price != previous.price &&
+                                outcome.priceBounds?.let { LivePricePolicy.isNearAnchor(previous.frameAnchor, it) } == true
+                            val decision = LiveDisplayTransition.onAnchor(false, now - anchorMissingSince, differentPriceAtAnchor, ANCHOR_MISSING_GRACE_MS)
+                                if (decision == LiveDisplayDecision.KEEP) {
+                                    // One OCR miss is not proof the page changed. Keep
+                                    // the readable result through short recognition gaps.
+                                    overlay.showPrice(previous.price, repository.settings.value, displayAnchor)
+                                } else {
+                                // The old anchor was not observed in this frame.
+                                // Hide it immediately so it cannot drift over a
+                                // different product; a later confirmation brings
+                                // the result back at its new price.
+                                clearActivePrice()
+                                overlay.showSearching()
+                                repository.updateRecognition {
+                                    it.copy(
+                                        message = "页面可能已变化，正在确认当前价格",
+                                        activePrice = null,
+                                        activeProduct = null,
+                                        activeWorkMinutes = null,
+                                        overlayAttached = false
+                                    )
+                                }
+                                updateNotification()
+                                }
+                            } else {
+                                overlay.showSearching()
+                                repository.updateRecognition {
+                                    it.copy(
+                                        message = if (outcome.type == PriceOutcomeType.PRICE) "正在确认价格，请保持页面稳定"
+                                        else "正在检查当前画面",
+                                        activePrice = null,
+                                        activeWorkMinutes = null
+                                    )
+                                }
+                                updateNotification()
                             }
-                            updateNotification()
                         }
                     }
                 }
@@ -540,12 +644,47 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         }
     }
 
-    private suspend fun handleCommitted(outcome: PriceOutcome, generation: Int) {
+    private fun isStrongPriceEvidence(blocks: List<com.timeprice.app.domain.parser.OcrBlock>): Boolean {
+        return blocks.any { block -> STRONG_PRICE_REGEX.containsMatchIn(block.text) }
+    }
+
+    @Volatile private var lastAccessibilityPackage: String? = null
+
+    private fun accessibleTextStillHasPrice(price: Double, blocks: List<com.timeprice.app.domain.parser.OcrBlock>): Boolean {
+        val expected = java.math.BigDecimal.valueOf(price).stripTrailingZeros().toPlainString()
+        return blocks.any { block ->
+            ACCESSIBILITY_NUMBER.findAll(block.text).any { match ->
+                match.value.replace(",", "").toBigDecimalOrNull()?.stripTrailingZeros()?.toPlainString() == expected
+            }
+        }
+    }
+
+
+    private suspend fun handleCommitted(outcome: PriceOutcome, blocks: List<com.timeprice.app.domain.parser.OcrBlock>, generation: Int, fromAccessibility: Boolean = false) {
         if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked || deviceLockedBlocked ||
             repository.recognition.value.status != RecognitionStatus.RUNNING
         ) return
         if (outcome.type != PriceOutcomeType.PRICE || outcome.price == null) {
-            lastPrice = null
+            val previous = confirmedView
+            val located = previous?.let { LivePricePolicy.locateAnchor(it, blocks) }
+            if (previous != null && located != null) {
+                // The confirmed amount is still visibly present; a competing
+                // or unreadable secondary label must not erase it.
+                val moved = LivePricePolicy.followAnchor(previous, located, blocks)
+                if (moved != null) {
+                    confirmedView = previous.copy(frameAnchor = moved)
+                    val screen = screenSize()
+                    displayAnchor = CaptureCoordinateMapper.toScreen(moved, lastFrameWidth, lastFrameHeight, screen.x, screen.y) ?: displayAnchor
+                }
+                overlay.showPrice(previous.price, repository.settings.value, displayAnchor)
+                repository.updateRecognition { it.copy(message = "正在等待价格变化，当前结果保持显示", overlayAttached = overlay.isAttached) }
+                updateNotification()
+                return
+            }
+            // Two passes without a reliable price and without the old anchor:
+            // the page has really changed. Remove the stale label instead of
+            // leaving it over a blank page or another product.
+            clearActivePrice()
             overlay.showUnknown()
             repository.updateRecognition {
                 it.copy(
@@ -564,7 +703,48 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         val settings = repository.settings.value
         val calculation = WorkTimeCalculator.calculate(price, settings)
         lastPrice = price
-        overlay.showPrice(price, settings)
+        anchorMissingSince = 0L
+        val rawAnchor = if (fromAccessibility) {
+            val previous = confirmedView
+            val line = outcome.priceBounds
+            if (previous != null && line != null && LivePricePolicy.canReuseAmountAnchor(previous, price, line)) {
+                previous.frameAnchor
+            } else {
+                // A node box includes the label (到手价：), so it is never a
+                // valid cover by itself. Release it and let native OCR measure
+                // the amount in the next visible frame.
+                if (previous != null && previous.price != price) {
+                    clearActivePrice()
+                    overlay.showSearching()
+                    repository.updateRecognition {
+                        it.copy(message = "正在确认新价格的金额位置", activePrice = null, activeProduct = null, activeWorkMinutes = null, overlayAttached = false)
+                    }
+                    updateNotification()
+                }
+                null
+            }
+        } else (outcome.amountBounds ?: outcome.priceBounds)
+        if (rawAnchor != null && lastFrameWidth > 0 && lastFrameHeight > 0) {
+            val screen = screenSize()
+            val previous = confirmedView
+            val stableAnchor = LivePricePolicy.chooseAnchor(previous, price, rawAnchor, lastFrameWidth, lastFrameHeight)
+            val screenAnchor = CaptureCoordinateMapper.toScreen(stableAnchor, lastFrameWidth, lastFrameHeight, screen.x, screen.y)
+            if (screenAnchor != null) {
+                val samePosition = previous != null && previous.price == price && previous.frameAnchor == stableAnchor
+                if (!samePosition || displayAnchor == null) displayAnchor = screenAnchor
+                confirmedView = ConfirmedPriceView(price, stableAnchor, displayAnchor!!, lastFrameWidth, lastFrameHeight)
+            }
+        } else {
+            // A repeated OCR pass may omit the box for the same confirmed
+            // amount; keep that readable label instead of dropping it.
+            val previous = confirmedView
+            if (previous == null || previous.price != price) {
+                confirmedView = null
+                displayAnchor = null
+            }
+        }
+        if (confirmedView != null) overlay.showPrice(price, settings, displayAnchor)
+        else if (fromAccessibility) return
         repository.updateRecognition {
             it.copy(
                 status = RecognitionStatus.RUNNING,
@@ -663,6 +843,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         lockPreviousMessage = current.message
         overlayWasVisibleBeforeLock = overlay.isAttached && !overlayHidden
         awaitingConfirmation = true
+        confirmedView = null
+        displayAnchor = null
         lastPrice = null
         failureStreak = 0
         nextAllowedAt = 0L
@@ -721,6 +903,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         if (previous == RecognitionStatus.RUNNING) {
             capturePaused = false
             awaitingConfirmation = true
+            confirmedView = null
+            displayAnchor = null
             lastPrice = null
             failureStreak = 0
             nextAllowedAt = 0L
@@ -774,6 +958,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     private fun handleSuspiciousBlackFrame(generation: Int) {
         if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked || deviceLockedBlocked) return
         if (repository.recognition.value.status != RecognitionStatus.RUNNING) return
+        confirmedView = null
+        displayAnchor = null
         lastPrice = null
         if (!overlayHidden) overlay.showSearching()
         repository.updateRecognition {
@@ -793,6 +979,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         if (repository.recognition.value.status != RecognitionStatus.RUNNING) return
         capturePaused = true
         awaitingConfirmation = true
+        confirmedView = null
+        displayAnchor = null
         lastPrice = null
         failureStreak = 0
         nextAllowedAt = 0L
@@ -828,6 +1016,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         ownForegroundBlocked = true
         lastGuardCheckAt = SystemClock.elapsedRealtime()
         awaitingConfirmation = true
+        confirmedView = null
+        displayAnchor = null
         lastPrice = null
         failureStreak = 0
         nextAllowedAt = 0L
@@ -857,6 +1047,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         ) return
         awaitingConfirmation = true
         pageRevision += 1
+        confirmedView = null
+        displayAnchor = null
         lastPrice = null
         failureStreak = 0
         nextAllowedAt = 0L
@@ -910,6 +1102,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         failureStreak = 0
         nextAllowedAt = 0L
         lastCaptureAt = 0L
+        confirmedView = null
+        displayAnchor = null
         lastPrice = null
         pageRevision += 1
         if (overlayHidden) {
@@ -954,6 +1148,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         detector.reset()
         debouncer.reset()
         protectedFrameDetector.reset()
+        confirmedView = null
+        displayAnchor = null
         lastPrice = null
         awaitingConfirmation = true
         repository.updateRecognition {
@@ -993,6 +1189,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         debouncer.reset()
         protectedFrameDetector.reset()
         awaitingConfirmation = true
+        confirmedView = null
+        displayAnchor = null
         lastPrice = null
         failureStreak = 0
         nextAllowedAt = 0L
@@ -1023,6 +1221,13 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         }
     }
 
+    /** Explicit user or safety state changes must never resurrect an old label. */
+    private fun clearActivePrice() {
+        confirmedView = null
+        displayAnchor = null
+        lastPrice = null
+    }
+
     private fun refreshActiveMinutes() {
         val price = lastPrice ?: return
         val calc = WorkTimeCalculator.calculate(price, repository.settings.value)
@@ -1040,6 +1245,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         releaseCapture(stopProjection = true)
         overlay.detach()
         overlayHidden = false
+        confirmedView = null
+        displayAnchor = null
         lastPrice = null
         repository.updatePreferences { it.copy(autoRecognition = false) }
         repository.setRecognition(RecognitionUiState(message = "自动识别已停止"))
@@ -1056,6 +1263,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         releaseCapture(stopProjection = false)
         overlay.detach()
         overlayHidden = false
+        confirmedView = null
+        displayAnchor = null
         lastPrice = null
         repository.updatePreferences { it.copy(autoRecognition = false) }
         repository.setRecognition(
@@ -1281,6 +1490,10 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         private const val CHANNEL_ID = "timeprice_recognition"
         private const val NOTIFICATION_ID = 2101
         private const val MAX_OCR_EDGE = 1600
+        private const val ANCHOR_MISSING_GRACE_MS = 2400L
+        private const val ACCESSIBILITY_SNAPSHOT_MAX_AGE_MS = 2500L
+        private val STRONG_PRICE_REGEX = Regex("(?:¥|￥)\\s*[0-9]|[0-9]\\s*(?:元|块)|(?:到手价|活动价|现价|券后价|会员价)\\s*[:：]?\\s*[0-9]")
+        private val ACCESSIBILITY_NUMBER = Regex("(?<![0-9])(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\\.[0-9]{1,2})?(?![0-9])")
         private const val GUARD_RECHECK_MS = 500L
         private const val LOCK_PROBE_MS = 250L
         private const val STATUS_BAR_MASK_FRACTION = 0.045f

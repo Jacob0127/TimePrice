@@ -10,11 +10,22 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+/** One OCR text line plus its character boxes in the same frame coordinates. */
+data class OcrLine(
+    val text: String,
+    val bounds: Bounds,
+    val symbols: List<SymbolBox>
+)
+
+data class SymbolBox(val text: String, val bounds: Bounds)
+
 /** Bundled, on-device Chinese OCR. Frames never leave the process. */
 class OcrEngine : AutoCloseable {
     private val recognizer = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
 
-    suspend fun recognize(bitmap: Bitmap): List<OcrBlock> {
+    suspend fun recognize(bitmap: Bitmap): List<OcrBlock> = recognizeLines(bitmap).map { OcrBlock(it.text, it.bounds) }
+
+    suspend fun recognizeLines(bitmap: Bitmap): List<OcrLine> {
         val image = InputImage.fromBitmap(bitmap, 0)
         val result = suspendCancellableCoroutine { continuation ->
             recognizer.process(image)
@@ -30,7 +41,17 @@ class OcrEngine : AutoCloseable {
                 val box = line.boundingBox ?: return@mapNotNull null
                 val content = line.text.trim()
                 if (content.isEmpty()) null
-                else OcrBlock(content, Bounds(box.left, box.top, box.right, box.bottom))
+                else OcrLine(
+                    text = content,
+                    bounds = Bounds(box.left, box.top, box.right, box.bottom),
+                    symbols = line.elements.flatMap { element ->
+                        element.symbols.mapNotNull { symbol ->
+                            val rect = symbol.boundingBox ?: return@mapNotNull null
+                            val value = symbol.text.trim()
+                            if (value.isEmpty()) null else SymbolBox(value, Bounds(rect.left, rect.top, rect.right, rect.bottom))
+                        }
+                    }
+                )
             }
         }
     }
@@ -39,3 +60,4 @@ class OcrEngine : AutoCloseable {
         recognizer.close()
     }
 }
+

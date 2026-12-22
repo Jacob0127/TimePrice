@@ -18,6 +18,7 @@ import com.timeprice.app.domain.model.RecognitionStatus
 import com.timeprice.app.domain.model.RecognitionUiState
 import com.timeprice.app.domain.model.UserSettings
 import com.timeprice.app.recognition.SourceAppResolver
+import com.timeprice.app.recognition.PriceAccessibilityReader
 import com.timeprice.app.service.ScreenCaptureService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,7 +33,8 @@ data class MainUiState(
     val history: List<HistoryRecord> = emptyList(),
     val overlayPermission: Boolean = false,
     val notificationPermission: Boolean = false,
-    val usageAccessPermission: Boolean = false
+    val usageAccessPermission: Boolean = false,
+    val priceReadPermission: Boolean = false
 ) {
     val serviceActive: Boolean
         get() = recognition.foregroundAlive ||
@@ -60,7 +62,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             history = history,
             overlayPermission = Settings.canDrawOverlays(app),
             notificationPermission = notificationsAllowed(),
-            usageAccessPermission = SourceAppResolver.hasUsageAccess(app)
+            usageAccessPermission = SourceAppResolver.hasUsageAccess(app),
+            priceReadPermission = PriceAccessibilityReader.snapshot() != null
         )
     }.stateIn(
         scope = viewModelScope,
@@ -72,7 +75,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             history = repository.history.value,
             overlayPermission = Settings.canDrawOverlays(app),
             notificationPermission = notificationsAllowed(),
-            usageAccessPermission = SourceAppResolver.hasUsageAccess(app)
+            usageAccessPermission = SourceAppResolver.hasUsageAccess(app),
+            priceReadPermission = PriceAccessibilityReader.snapshot() != null
         )
     )
 
@@ -174,6 +178,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteHistory(id: Long) = repository.deleteHistory(id)
 
     fun clearHistory() = repository.clearHistory()
+
+    /** Price-reader access is a standard Android accessibility toggle, never granted in-app. */
+    fun openPriceAccessSettings() {
+        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { app.startActivity(intent) }
+    }
 
     private fun notificationsAllowed(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
