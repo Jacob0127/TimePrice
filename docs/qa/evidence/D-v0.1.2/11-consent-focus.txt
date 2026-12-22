@@ -1,0 +1,1 @@
+  mCurrentFocus=Window{2cc1db9 u0 SystemUIDialog}, [type=2017, isChildWindow=false]-[Surface(name=VRI-*Title#1308)/@0x4b833ba]

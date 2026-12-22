@@ -1,0 +1,4 @@
+package: name='com.timeprice.app' versionCode='3' versionName='0.1.2' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'26'
+targetSdkVersion:'36'
+application: label='时价' icon='res/mipmap-anydpi-v26/ic_launcher.xml'

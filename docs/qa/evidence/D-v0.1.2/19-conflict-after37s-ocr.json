@@ -1,0 +1,247 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.1.2\\19-conflict-after37s.png",
+    "rows": [
+      {
+        "text": "03:54",
+        "score": 0.999,
+        "left": 88,
+        "top": 2,
+        "right": 167,
+        "bottom": 28,
+        "cx": 128,
+        "cy": 15
+      },
+      {
+        "text": "18:00",
+        "score": 0.9807,
+        "left": 22,
+        "top": 5,
+        "right": 77,
+        "bottom": 26,
+        "cx": 50,
+        "cy": 16
+      },
+      {
+        "text": "644",
+        "score": 0.8094,
+        "left": 1211,
+        "top": 7,
+        "right": 1251,
+        "bottom": 25,
+        "cx": 1231,
+        "cy": 16
+      },
+      {
+        "text": "时价",
+        "score": 0.9995,
+        "left": 18,
+        "top": 19,
+        "right": 74,
+        "bottom": 53,
+        "cx": 46,
+        "cy": 36
+      },
+      {
+        "text": "拖动",
+        "score": 0.9997,
+        "left": 348,
+        "top": 22,
+        "right": 399,
+        "bottom": 49,
+        "cx": 374,
+        "cy": 36
+      },
+      {
+        "text": "TIMEPRICE",
+        "score": 0.9824,
+        "left": 74,
+        "top": 27,
+        "right": 149,
+        "bottom": 44,
+        "cx": 112,
+        "cy": 36
+      },
+      {
+        "text": "TIMEPRICE·QAFIXTURE",
+        "score": 0.9894,
+        "left": 429,
+        "top": 57,
+        "right": 671,
+        "bottom": 81,
+        "cx": 550,
+        "cy": 69
+      },
+      {
+        "text": "暂未识别",
+        "score": 0.9984,
+        "left": 19,
+        "top": 64,
+        "right": 88,
+        "bottom": 88,
+        "cx": 54,
+        "cy": 76
+      },
+      {
+        "text": "场景D·价格并列",
+        "score": 0.9936,
+        "left": 430,
+        "top": 90,
+        "right": 627,
+        "bottom": 120,
+        "cx": 528,
+        "cy": 105
+      },
+      {
+        "text": "暂未识别到价格",
+        "score": 0.9967,
+        "left": 23,
+        "top": 94,
+        "right": 234,
+        "bottom": 128,
+        "cx": 128,
+        "cy": 111
+      },
+      {
+        "text": "商品名称：静音保温杯",
+        "score": 0.998,
+        "left": 433,
+        "top": 147,
+        "right": 804,
+        "bottom": 186,
+        "cx": 618,
+        "cy": 166
+      },
+      {
+        "text": "请把商品售价留在屏幕内",
+        "score": 0.994,
+        "left": 21,
+        "top": 150,
+        "right": 224,
+        "bottom": 173,
+        "cx": 122,
+        "cy": 162
+      },
+      {
+        "text": "拖动卡片，避免遮挡价格",
+        "score": 0.994,
+        "left": 19,
+        "top": 181,
+        "right": 225,
+        "bottom": 209,
+        "cx": 122,
+        "cy": 195
+      },
+      {
+        "text": "有多个相近价格时不会随意选择",
+        "score": 0.9982,
+        "left": 21,
+        "top": 217,
+        "right": 276,
+        "bottom": 240,
+        "cx": 148,
+        "cy": 228
+      },
+      {
+        "text": "活动价：",
+        "score": 0.9971,
+        "left": 498,
+        "top": 245,
+        "right": 746,
+        "bottom": 320,
+        "cx": 622,
+        "cy": 282
+      },
+      {
+        "text": "暂停",
+        "score": 0.9968,
+        "left": 145,
+        "top": 266,
+        "right": 186,
+        "bottom": 292,
+        "cx": 166,
+        "cy": 279
+      },
+      {
+        "text": "隐藏",
+        "score": 0.9999,
+        "left": 241,
+        "top": 266,
+        "right": 282,
+        "bottom": 292,
+        "cx": 262,
+        "cy": 279
+      },
+      {
+        "text": "关闭",
+        "score": 0.9999,
+        "left": 338,
+        "top": 266,
+        "right": 379,
+        "bottom": 292,
+        "cx": 358,
+        "cy": 279
+      },
+      {
+        "text": "换工作日",
+        "score": 0.9982,
+        "left": 35,
+        "top": 267,
+        "right": 102,
+        "bottom": 291,
+        "cx": 68,
+        "cy": 279
+      },
+      {
+        "text": "￥199",
+        "score": 0.841,
+        "left": 555,
+        "top": 340,
+        "right": 720,
+        "bottom": 403,
+        "cx": 638,
+        "cy": 372
+      },
+      {
+        "text": "会员价：",
+        "score": 0.9984,
+        "left": 493,
+        "top": 449,
+        "right": 750,
+        "bottom": 531,
+        "cx": 622,
+        "cy": 490
+      },
+      {
+        "text": "¥168",
+        "score": 0.8461,
+        "left": 553,
+        "top": 551,
+        "right": 726,
+        "bottom": 619,
+        "cx": 640,
+        "cy": 585
+      },
+      {
+        "text": "原价：￥299",
+        "score": 0.96,
+        "left": 431,
+        "top": 671,
+        "right": 617,
+        "bottom": 711,
+        "cx": 524,
+        "cy": 691
+      },
+      {
+        "text": "QA场景控制",
+        "score": 0.9994,
+        "left": 430,
+        "top": 740,
+        "right": 535,
+        "bottom": 763,
+        "cx": 482,
+        "cy": 752
+      }
+    ]
+  }
+]
