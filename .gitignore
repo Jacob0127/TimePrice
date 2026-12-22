@@ -1,0 +1,10 @@
+.gradle/
+.gradle-home/
+.temp/
+**/build/
+**/.idea/
+local.properties
+*.iml
+*.apk.tmp
+*.kdbx
+
