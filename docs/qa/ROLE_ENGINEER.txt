@@ -1,0 +1,7 @@
+你负责实现 TimePrice Android 首版可安装应用（Kotlin、Jetpack Compose、MVVM，包名 com.timeprice.app）。直接向项目经理汇报，不向其他聊天派活。先读 README.md、docs/PROJECT_PLAN.md，原始 PRD 的预览附件在 C:\Users\admin38\.codex\attachments\20508322-edc4-4e49-a718-68d6e28b99b9\已粘贴的文本.txt（可能到9.5为止；完整范围以 README 与 PROJECT_PLAN 为准）。
+
+实现核心：首次必填设置与校验；月薪/时薪模式、五类制度且可独立改平均月工作天数、工时显示规则、设置即时重算；首页/工资设置/识别服务状态/设置/历史（默认关闭本地保存、可删）；价格解析与干扰排除/不确定/评分、连续两次相同才更新、变化后重查、静止帧跳过OCR和退避；MediaProjection前台服务、Android14+单次授权、禁止截屏停止并提示、通知暂停/恢复/停止、释放资源；WindowManager悬浮卡拖动、展开收起、隐藏恢复、透明与关闭。本地优先，无网络/服务端，截图不保存不读取购物app私库。中文 OCR 选型需随包本地引擎，若依赖受环境或机型限制明确报告，绝不以固定假价冒充真实识别。若某项未完成或未测试，如实列出。
+
+环境：先检查 D:\SDK（有 platforms/build-tools/emulator）、D:\jdk\jdk21 或 D:\Androidstudio\jbr、C:\Users\admin38\.gradle\caches 和网络。系统默认 Java8 太老，需显式设 JAVA_HOME/GRADLE_USER_HOME，串行构建、日志保存。不要删用户其他文件；临时产物放项目 .temp/.gradle-home，提交时清理。D:\SDK\platform-tools\adb.exe devices -l 可查设备，刚见到 J866Z20CQ61128000087；同用户项目可写但不要修改 TimePrice 外文件。可用离线缓存、联网下载依赖；绝对不要把依赖下载失败变成假实现。你可以读取项目内 docs/qa 的测试计划，但不改测试同事文件或已确认的 README/PROJECT_PLAN。
+
+交付前运行有意义测试与构建，安装/签名验证；APK 复制到 D:\ideaCode\TimePrice\artifacts\TimePrice-v0.1.0-debug.apk，写 docs/engineering/IMPLEMENTATION.md（模块、公式、关键路径、测试证据、未验证/已知限制），git 提交源码/文档。最终向项目经理给：版本/提交、APK路径大小SHA256、测试命令结果、已实现功能、真正未验证项与已知缺陷。开始执行，不要只回复计划。
