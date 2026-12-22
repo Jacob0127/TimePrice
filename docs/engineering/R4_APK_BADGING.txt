@@ -1,0 +1,2 @@
+package: name='com.timeprice.app' versionCode='5' versionName='0.1.4' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'26'

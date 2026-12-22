@@ -1,0 +1,26 @@
+TimePrice v0.1.4 R4 — 可复现构建记录
+
+1. 最终确定源码
+   source commit: 5182445d7fa7eb6dba424805139d89113d671bea
+   相对 v0.1.3 源码 3bb79df，只改商品名位置/跨块显式标签重建、新增7项R4测试、versionCode5/versionName0.1.4；D-204/D-205/D-206 与安全/锁屏/历史门控代码未改。
+   source-A.zip SHA-256: edcf42db67e042f9eca0440d34df31f7dbb59e7cd4f0d4d0da82ce53a1f604c0
+   source-B.zip SHA-256: edcf42db67e042f9eca0440d34df31f7dbb59e7cd4f0d4d0da82ce53a1f604c0
+
+2. 固定工具链与命令
+   Windows10 amd64; JDK D:\jdk\jdk21(21.0.9); Android SDK D:\SDK compile/target36.1/36 build-tools36.1.0; Gradle wrapper9.4.1; AGP9.2.0; Kotlin Compose2.2.10。
+   每份全新解压目录：.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug --offline --no-daemon --console=plain
+   两次均44 tasks executed，不复用工作区app/build。
+
+3. 两次独立 clean 构建
+   A: C:\Users\admin38\AppData\Local\Temp\TimePrice-r4-final-isolated\clean-A-5182445
+      BUILD SUCCESSFUL in 1m20s; size=57072430; SHA-256=4ecc8d56b77228507a677cf9a438666e3a5b20f3c58512e659d61ae5e818513a
+   B: C:\Users\admin38\AppData\Local\Temp\TimePrice-r4-final-isolated\clean-B-5182445
+      BUILD SUCCESSFUL in 1m04s; size=57072430; SHA-256=4ecc8d56b77228507a677cf9a438666e3a5b20f3c58512e659d61ae5e818513a
+   A/B不同路径独立进程，APK字节级一致。日志见 R4_CLEAN_BUILD_A.log、R4_CLEAN_BUILD_B.log。
+
+4. 交付物
+   artifacts/TimePrice-v0.1.4-debug.apk 直接复制 clean A，未重打包/修改。哈希/签名/权限见 R4_APK_HASH.txt、R4_APK_VERIFY.txt、R4_APK_BADGING.txt。
+   v0.1.3及更早 APK/提交/哈希保持冻结未覆盖。
+
+5. 边界
+   同固定JDK/SDK/Gradle/依赖缓存/debug keystore才保证同SHA；换机器或重新生成debug key会改变签名块。后续仍只交付全新隔离clean产物。

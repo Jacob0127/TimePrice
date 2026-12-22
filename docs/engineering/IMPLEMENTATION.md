@@ -1,4 +1,54 @@
-# 时价 TIMEPRICE v0.1.3 — R3 隐私、受保护帧、横屏商品名与历史去重交付（当前权威版本）
+# 时价 TIMEPRICE v0.1.4 — R4 真机 ML Kit 商品名提取修复（当前权威版本）
+
+> 当前候选为 v0.1.4。v0.1.3、v0.1.2、v0.1.1、v0.1.0 的冻结 APK、提交、哈希与文档全部保留不覆盖。
+
+## 交付清单
+
+- 候选 APK：artifacts/TimePrice-v0.1.4-debug.apk
+- 版本：versionCode 5 / versionName 0.1.4；包名 com.timeprice.app
+- 大小：57,072,430 字节
+- SHA-256：4ecc8d56b77228507a677cf9a438666e3a5b20f3c58512e659d61ae5e818513a
+- 最终确定源码提交：5182445d7fa7eb6dba424805139d89113d671bea
+- 本轮仅修改商品名提取、新增R4回归测试与版本/文档；相对v0.1.3源码3bb79df，D-204/205/206与所有安全、锁屏、历史门控代码未改。
+- 签名：Android Debug RSA2048，apksigner v2通过，证书SHA-256 a17a5fbcd68fd9495ff1976c90890126d4d41fd9835d0023bd67fd4365327285。
+- 冻结v0.1.3：57,072,430字节 / d5761619a6bcc5a18845f0be5a4d106c4ada5a0ec814d01102eb8c044082465b；v0.1.2及更早哈希见R4_APK_HASH.txt，全部未覆盖。
+
+## R4 真机问题与根因
+
+R4真实设备（v0.1.3）历史出现 (11,'混合千扰',680,598)、(12,'低价高品',100,88)，active_product='低价高品'，而夹具页面实际商品名为“静音保温杯”。RapidOCR JSON探针此前通过，但真实ML Kit的分块/误读不同；旧findProductName以最近通用文本为主，允许扫描价格下方，并且只匹配同块显式“标签+值”，因此价格下方被误读的按钮/控件文字可能入选。
+
+## 修复映射（BUG-D-203 / BUG-F-009）
+
+1. 位置限制为主：
+   - 新增isNamePositionAllowed：候选必须明显位于价格上方（candidate.centerY ≤ price.centerY − max(24,height×0.04)），或极近同排（|centerY差| ≤ max(16,height×0.025)）。
+   - 所有价格下方候选（包括显式标签、通用标题、按钮、场景说明、推荐）均不具资格；真实v0.1.3误读位置约y547对price379会被直接排除，不依赖枚举误读词。
+   - 仍保留合理纵搜半径maxOf(160,height×0.16,width×0.18)与横向邻接max(120,width×0.22)，保留横屏1280×800真实41/45关联。
+2. 显式名称优先并支持跨块重建：
+   - 同块“商品名称：静音保温杯/商品名：/品名：”优先，值清洗前导冒号、间隔点、破折号与空格。
+   - 标签块规范化后仅为“商品名称/商品名/品名”（可带冒号、可无值）时，取同一行右侧最近可信块，或下一紧邻行的值；要求相邻、合理横向距离、值为可信文本且下一行值仍位于价格上方。
+   - 优先级：同块显式 > 跨块显式 > 通用标题；显式标签自身也必须满足价格上方/极近同排。若ML Kit把标签和值拆成“商品名称”“静音保温杯”，组合返回“静音保温杯”。
+   - 无法可靠取得名称时返回null，历史显示泛化“识别到的商品”；不再保存下方控件或场景文字。
+3. 辅助过滤：
+   - noiseName补充v0.1.3真实误读“低价高品”“混合千扰”及场景前缀模式“场景…·/•”，但位置规则是主保护；正常商品名不因普通场景词被广泛过滤。
+   - 控件/按钮/时长/货币/价格标签等原有过滤保留。
+
+## R4 回归与验证
+
+- 新增PriceParserRegressionR4ProductNameTest 7项：显式标签与值同行拆块、下一行拆块、前导冒号/空格清洗、价格下方“低价高品/混合千扰”被忽略、上方显式名称优先于下方误读、价格下方显式标签无效、极近同排generic标题仍可用。
+- 最终clean A构建JUnit：74项 / 0失败 / 0跳过。原67项全部保留且未削弱；新增7项。证据 R4_JUNIT_SUMMARY.txt。
+- 用最终clean A编译类复跑独立QA探针（源只读）：R3FixtureProbe pass=8 fail=0（真实RapidOCR 1280×800 41/45仍PRICE680+静音保温杯，48 UNCERTAIN，会员价168显式名通过）；RegressionProbeR2 pass=80 fail=0；FunctionalHarness pass=44 fail=0；AdversarialProbe无FAIL。证据 R4_FIXTURE_PROBE_OUTPUT.txt、R4_REGRESSION_PROBE_OUTPUT.txt、R4_FUNCTIONAL_HARNESS_OUTPUT.txt、R4_ADVERSARIAL_OUTPUT.txt。
+- 从提交5182445的git archive导出到两份不同路径全新副本A/B，固定JDK21/SDK36.1/Gradle9.4.1/同一debug keystore，离线无守护进程clean构建；A 1m20s、B 1m04s，各44任务，均57072430字节 / 4ecc8d56b77228507a677cf9a438666e3a5b20f3c58512e659d61ae5e818513a。交付APK直接复制A。证据 R4_CLEAN_BUILD_A/B.log、R4_REPRODUCIBILITY.txt、R4_APK_HASH/VERIFY/BADGING。
+- apksigner v2通过；aapt2确认versionCode5/0.1.4；权限无新增，仍无INTERNET/ACCESS_NETWORK_STATE。
+
+## R4 验证边界
+
+- 工程师证据为JVM/独立RapidOCR探针/静态/两次clean构建；真实ML Kit最终输出仍是验收依据，不能把RapidOCR 8/8当成真机ML Kit通过。
+- v0.1.4目标是真实设备普通/干扰/低价页的prefs active_product与历史product_name为“静音保温杯”，或当ML Kit名称无法可靠读取时为null而非按钮/场景文字。最终需独立设备在固定v0.1.4上验证。
+- R4只改商品名提取，不重写D-204受保护帧停止、D-205锁屏/灭屏隐藏、D-206遮罩/历史门控或D-201/202自身/会员价逻辑；这些v0.1.3真机已通过项应保持，并在R4回归中确认未回退。
+
+---
+
+# （历史交付）时价 TIMEPRICE v0.1.3 — R3 隐私、受保护帧、横屏商品名与历史去重交付
 
 > 当前候选为 v0.1.3。v0.1.2、v0.1.1、v0.1.0 的冻结 APK、提交、哈希和文档历史全部保留不覆盖。
 
