@@ -43,6 +43,19 @@ object SourceAppResolver {
         }.getOrDefault(UNAVAILABLE)
     }
 
+    /**
+     * Optional supplementary guard for the service. Returns null immediately
+     * when usage access is not granted, so own-activity lifecycle tracking is
+     * always the permission-free primary mechanism.
+     */
+    fun foregroundPackageIfAuthorized(context: Context, now: Long = System.currentTimeMillis()): String? {
+        if (!hasUsageAccess(context)) return null
+        return runCatching { latestForegroundPackage(context, now) }.getOrNull()
+    }
+
+    fun isOwnPackageForeground(context: Context, now: Long = System.currentTimeMillis()): Boolean =
+        foregroundPackageIfAuthorized(context, now) == context.packageName
+
     private fun latestForegroundPackage(context: Context, now: Long): String? {
         val manager = context.getSystemService(UsageStatsManager::class.java) ?: return null
         val events = manager.queryEvents(now - EVENT_LOOKBACK_MS, now)

@@ -70,9 +70,10 @@ object PriceParser {
         """^(?:原售价|原价|划线价|市场价|专柜价|吊牌价|参考价格?|指导价|日常价|划线|运费|邮费|配送费|快递费|优惠券(?:金额|面额|额度)?|代金券|购物券|店铺券|优惠(?:了|掉|去了|掉了|金额|额度|力度|幅度|券)?|领券|用券|券额|满减|满|立减|直减|直降|降价(?:了)?|立省|省(?:了|下)?|返现|返|红包|积分抵|抵扣|减免(?:了|金额|额度|掉)?|减(?:免|了|掉|少|去)?|定金|订金|尾款|押金|首付|月供|每期|分期|已售|销量|月销|人付款|人收货|评价|评论|收藏|关注|商品编号|货号|编号|商品ID)(?:约|大约|为|是|低至|仅需|仅售|仅要|仅|只需|只要)?:?$"""
     )
     private val noiseName = Regex(
-        """(?:淘宝|天猫|京东|拼多多|抖音|唯品会|购物车|加入购物车|立即购买|领券|分享|收藏|客服|店铺|首页|搜索|评价|包邮|运费险|七天无理由|退货|保障|规格|数量|已选|请选择|时价|TIMEPRICE|需要工作|个人时薪|商品价格|正在识别|暂未识别)""",
+        """(?:淘宝|天猫|京东|拼多多|抖音|唯品会|购物车|加入购物车|立即购买|领券|分享|收藏|客服|店铺|首页|搜索|评价|包邮|运费险|七天无理由|退货|保障|规格|数量|已选|请选择|时价|TIMEPRICE|需要工作|个人时薪|商品价格|正在识别|暂未识别|换工作日|换工时|拖动|收起|展开|暂停|继续|隐藏|关闭|重置|夹具|仅用于本地|QA场景控制|普通商品|低价商品|混合干扰|动态变化|空白页面|不明确页?|禁止截屏|无网络权限|折算工作日|折算工时|商品名称|商品名|品名|\d+\s*(?:小时|分钟)|个工作日)""",
         RegexOption.IGNORE_CASE
     )
+    private val explicitProductName = Regex("""(?:商品名称|商品名|品名)\s*[:：]\s*(.+)""")
     private val hasWord = Regex("""[\p{IsHan}A-Za-z]{2,}""")
     private const val SIGN_CHARS = "-−﹣－–—+"
 
@@ -294,29 +295,42 @@ object PriceParser {
     private fun findProductName(index: Int, ordered: List<OcrBlock>, height: Int): String? {
         val origin = ordered[index]
         val maxDistance = max(160, (height * 0.16).toInt())
-        var bestBlock: OcrBlock? = null
-        var bestDistance = Int.MAX_VALUE
+        var explicitName: String? = null
+        var explicitDistance = Int.MAX_VALUE
+        var genericName: String? = null
+        var genericDistance = Int.MAX_VALUE
         for (i in ordered.indices) {
             if (i == index) continue
             val block = ordered[i]
             val distance = abs(block.bounds.centerY - origin.bounds.centerY)
-            if (distance <= maxDistance &&
-                block.bounds.centerY.toFloat() / height in 0.07f..0.9f &&
-                distance < bestDistance
-            ) {
-                bestDistance = distance
-                bestBlock = block
+            if (distance > maxDistance || block.bounds.centerY.toFloat() / height !in 0.07f..0.9f) continue
+            val raw = block.text.trim().replace(Regex("""\s+"""), " ")
+            val explicit = explicitProductName.find(raw)?.groupValues?.getOrNull(1)?.trim()?.trim(':', '：', '·', '-', '—')
+            if (explicit != null) {
+                if (distance < explicitDistance && isPlausibleName(explicit, minLength = 2)) {
+                    explicitDistance = distance
+                    explicitName = explicit
+                }
+                continue
+            }
+            if (distance < genericDistance && isPlausibleName(raw, minLength = 3)) {
+                genericDistance = distance
+                genericName = raw
             }
         }
-        val block = bestBlock ?: return null
-        val text = block.text.trim().replace(Regex("""\s+"""), " ")
-        if (text.length !in 3..60 || !hasWord.containsMatchIn(text)) return null
-        if (noiseName.containsMatchIn(text)) return null
+        return (explicitName ?: genericName)?.take(60)
+    }
+
+    private fun isPlausibleName(text: String, minLength: Int): Boolean {
+        if (text.length !in minLength..60 || !hasWord.containsMatchIn(text)) return false
+        if (isStandaloneLabel(text)) return false
+        if (noiseName.containsMatchIn(text)) return false
         val compact = text.filterNot { it.isWhitespace() }
-        if (negativeSuffix.containsMatchIn(compact)) return null
+        if (negativeSuffix.containsMatchIn(compact)) return false
+        if (text.contains('¥') || text.contains('￥')) return false
         if (priceKeywordRegex.containsMatchIn(text) || currencyRegex.containsMatchIn(text) || yuanSuffixRegex.containsMatchIn(text)) {
-            return null
+            return false
         }
-        return text.take(60)
+        return true
     }
 }

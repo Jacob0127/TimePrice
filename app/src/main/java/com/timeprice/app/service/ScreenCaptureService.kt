@@ -45,6 +45,7 @@ import com.timeprice.app.domain.parser.PriceOutcomeType
 import com.timeprice.app.domain.parser.PriceParser
 import com.timeprice.app.recognition.LumaChangeDetector
 import com.timeprice.app.recognition.OcrEngine
+import com.timeprice.app.recognition.OwnAppVisibility
 import com.timeprice.app.recognition.ScreenChange
 import com.timeprice.app.recognition.SourceAppResolver
 import kotlinx.coroutines.CancellationException
@@ -76,6 +77,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     private var terminating = false
     private var capturePaused = false
     @Volatile private var overlayHidden = false
+    @Volatile private var ownForegroundBlocked = false
+    @Volatile private var lastGuardCheckAt = 0L
     @Volatile private var captureGeneration = 0
     @Volatile private var awaitingConfirmation = true
     @Volatile private var currentPageRecorded = false
@@ -111,12 +114,17 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         serviceScope.launch {
             repository.settings.collectLatest { settings ->
                 val price = lastPrice
-                if (price != null && !capturePaused && !overlayHidden &&
+                if (price != null && !capturePaused && !overlayHidden && !ownForegroundBlocked &&
                     repository.recognition.value.status == RecognitionStatus.RUNNING
                 ) {
                     overlay.showPrice(price, settings)
                     refreshActiveMinutes()
                 }
+            }
+        }
+        serviceScope.launch {
+            OwnAppVisibility.visible.collectLatest { visible ->
+                if (visible) enterOwnForegroundBlocked() else leaveOwnForegroundBlocked()
             }
         }
     }
@@ -160,6 +168,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         val generation = captureGeneration
         capturePaused = false
         overlayHidden = false
+        ownForegroundBlocked = false
         lastPrice = null
         awaitingConfirmation = true
         currentPageRecorded = false
@@ -234,7 +243,11 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                     overlayAttached = true
                 )
             }
-            updateNotification()
+            if (OwnAppVisibility.isVisible() || SourceAppResolver.isOwnPackageForeground(this)) {
+                enterOwnForegroundBlocked(force = true)
+            } else {
+                updateNotification()
+            }
         } catch (error: SecurityException) {
             Log.w(TAG, "MediaProjection was refused by the platform", error)
             failRunningSession("系统拒绝了屏幕捕获，请重新开启并授权")
@@ -253,6 +266,25 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
             return
         }
         val now = SystemClock.elapsedRealtime()
+        if (OwnAppVisibility.isVisible()) {
+            if (!ownForegroundBlocked) {
+                serviceScope.launch { enterOwnForegroundBlocked() }
+            }
+            runCatching { provider.acquireLatestImage()?.close() }
+            return
+        }
+        if (ownForegroundBlocked) {
+            if (now - lastGuardCheckAt >= GUARD_RECHECK_MS) {
+                lastGuardCheckAt = now
+                serviceScope.launch {
+                    val stillOwn = OwnAppVisibility.isVisible() ||
+                        withContext(Dispatchers.IO) { SourceAppResolver.isOwnPackageForeground(this@ScreenCaptureService) }
+                    if (!stillOwn) leaveOwnForegroundBlocked()
+                }
+            }
+            runCatching { provider.acquireLatestImage()?.close() }
+            return
+        }
         val interval = repository.preferences.value.recognitionIntervalMs
         if (now < nextAllowedAt || now - lastCaptureAt < interval) {
             runCatching { provider.acquireLatestImage()?.close() }
@@ -318,7 +350,11 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
 
     private suspend fun processFrame(bitmap: Bitmap, generation: Int, overlayBounds: Bounds?) {
         try {
-            if (generation != captureGeneration || capturePaused || overlayHidden) return
+            if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked) return
+            if (OwnAppVisibility.isVisible() || SourceAppResolver.isOwnPackageForeground(this)) {
+                withContext(Dispatchers.Main.immediate) { enterOwnForegroundBlocked() }
+                return
+            }
             val change = detector.observe(LumaChangeDetector.sample(bitmap))
             val mustConfirm = awaitingConfirmation
             if (change == ScreenChange.SAME && !mustConfirm) return
@@ -328,7 +364,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                 awaitingConfirmation = true
                 currentPageRecorded = false
                 withContext(Dispatchers.Main.immediate) {
-                    if (generation == captureGeneration && !capturePaused && !overlayHidden &&
+                    if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked &&
                         repository.recognition.value.status == RecognitionStatus.RUNNING
                     ) {
                         lastPrice = null
@@ -349,7 +385,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
 
             maskOverlay(bitmap, overlayBounds)
             val blocks = ocrEngine.recognize(bitmap)
-            if (generation != captureGeneration || capturePaused || overlayHidden) return
+            if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked) return
             val outcome = parser.parse(blocks, bitmap.width, bitmap.height)
             val update = debouncer.submit(outcome)
             when {
@@ -362,7 +398,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                 update.pendingConfirmation -> {
                     awaitingConfirmation = true
                     withContext(Dispatchers.Main.immediate) {
-                        if (generation == captureGeneration && !capturePaused && !overlayHidden &&
+                        if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked &&
                             repository.recognition.value.status == RecognitionStatus.RUNNING
                         ) {
                             lastPrice = null
@@ -395,7 +431,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
             nextAllowedAt = SystemClock.elapsedRealtime() + backoff
             awaitingConfirmation = true
             withContext(Dispatchers.Main.immediate) {
-                if (generation == captureGeneration && !capturePaused && !overlayHidden &&
+                if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked &&
                     repository.recognition.value.status == RecognitionStatus.RUNNING
                 ) {
                     repository.updateRecognition {
@@ -409,7 +445,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     }
 
     private suspend fun handleCommitted(outcome: PriceOutcome, generation: Int) {
-        if (generation != captureGeneration || capturePaused || overlayHidden ||
+        if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked ||
             repository.recognition.value.status != RecognitionStatus.RUNNING
         ) return
         if (outcome.type != PriceOutcomeType.PRICE || outcome.price == null) {
@@ -485,6 +521,65 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         )
     }
 
+    /**
+     * The primary self-screen guard comes from Activity lifecycle callbacks and
+     * needs no permission. An authorized UsageStats result can also enter this
+     * state when it explicitly identifies our own package.
+     */
+    private fun enterOwnForegroundBlocked(force: Boolean = false) {
+        if (mediaProjection == null || capturePaused || repository.recognition.value.status != RecognitionStatus.RUNNING) return
+        if (ownForegroundBlocked && !force) return
+        ownForegroundBlocked = true
+        lastGuardCheckAt = SystemClock.elapsedRealtime()
+        awaitingConfirmation = true
+        currentPageRecorded = false
+        lastPrice = null
+        failureStreak = 0
+        nextAllowedAt = 0L
+        detector.reset()
+        debouncer.reset()
+        if (!overlayHidden) overlay.showWaitingForOtherApp()
+        repository.updateRecognition {
+            it.copy(
+                status = RecognitionStatus.RUNNING,
+                message = "时价在前台，已暂停识别；打开购物或测试页面后自动开始",
+                activePrice = null,
+                activeProduct = null,
+                activeWorkMinutes = null,
+                overlayAttached = overlay.isAttached
+            )
+        }
+        updateNotification()
+    }
+
+    private fun leaveOwnForegroundBlocked() {
+        if (!ownForegroundBlocked) return
+        ownForegroundBlocked = false
+        if (mediaProjection == null || capturePaused || overlayHidden ||
+            repository.recognition.value.status != RecognitionStatus.RUNNING
+        ) return
+        awaitingConfirmation = true
+        currentPageRecorded = false
+        lastPrice = null
+        failureStreak = 0
+        nextAllowedAt = 0L
+        lastCaptureAt = 0L
+        detector.reset()
+        debouncer.reset()
+        overlay.showSearching()
+        repository.updateRecognition {
+            it.copy(
+                status = RecognitionStatus.RUNNING,
+                message = "已切换到其他应用，正在识别当前页面",
+                activePrice = null,
+                activeProduct = null,
+                activeWorkMinutes = null,
+                overlayAttached = overlay.isAttached
+            )
+        }
+        updateNotification()
+    }
+
     private fun pauseRecognition() {
         if (mediaProjection == null || repository.recognition.value.status != RecognitionStatus.RUNNING) return
         capturePaused = true
@@ -539,6 +634,9 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
             }
         }
         updateNotification()
+        if (OwnAppVisibility.isVisible() || SourceAppResolver.isOwnPackageForeground(this)) {
+            enterOwnForegroundBlocked(force = true)
+        }
     }
 
     private fun hideOverlay() {
@@ -607,6 +705,11 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
             }
         }
         updateNotification()
+        if (current == RecognitionStatus.RUNNING &&
+            (OwnAppVisibility.isVisible() || SourceAppResolver.isOwnPackageForeground(this))
+        ) {
+            enterOwnForegroundBlocked(force = true)
+        }
     }
 
     private fun refreshActiveMinutes() {
@@ -618,6 +721,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     private fun stopFromUser() {
         terminating = true
         capturePaused = true
+        ownForegroundBlocked = false
         captureGeneration += 1
         releaseCapture(stopProjection = true)
         overlay.detach()
@@ -839,6 +943,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         private const val NOTIFICATION_ID = 2101
         private const val MAX_OCR_EDGE = 1600
         private const val DUPLICATE_HISTORY_WINDOW_MS = 15_000L
+        private const val GUARD_RECHECK_MS = 500L
         const val ACTION_START = "com.timeprice.app.action.START_RECOGNITION"
         const val ACTION_PAUSE = "com.timeprice.app.action.PAUSE_RECOGNITION"
         const val ACTION_RESUME = "com.timeprice.app.action.RESUME_RECOGNITION"

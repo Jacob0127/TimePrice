@@ -141,4 +141,81 @@ class PriceParserRegressionR2Test {
         assertEquals(PriceOutcomeType.UNCERTAIN, outcome.type)
         assertNull(outcome.price)
     }
+
+    @Test
+    fun realFixtureOcrLayoutSelectsExplicitProductNameAndKeeps680() {
+        val blocks = listOf(
+            OcrBlock("时价", Bounds(20, 26, 72, 56)),
+            OcrBlock("TIMEPRICE", Bounds(74, 30, 150, 50)),
+            OcrBlock("需要工作", Bounds(21, 74, 88, 95)),
+            OcrBlock("约9小时52分钟", Bounds(20, 102, 296, 144)),
+            OcrBlock("商品价格￥680", Bounds(21, 167, 154, 191)),
+            OcrBlock("TIMEPRICE·QAFIXTURE", Bounds(431, 58, 671, 81)),
+            OcrBlock("场景A·普通商品", Bounds(429, 88, 627, 121)),
+            OcrBlock("商品名称：静音保温杯", Bounds(433, 148, 804, 187)),
+            OcrBlock("到手价：", Bounds(492, 245, 749, 323)),
+            OcrBlock("暂停", Bounds(145, 283, 186, 309)),
+            OcrBlock("关闭", Bounds(338, 283, 378, 309)),
+            OcrBlock("¥680", Bounds(554, 346, 725, 412)),
+            OcrBlock("QA场景控制", Bounds(431, 478, 535, 502)),
+            OcrBlock("普通商品", Bounds(454, 529, 549, 563))
+        )
+        // The overlay window is masked during real processing; fixture text to its right stays visible.
+        val outcome = PriceParser.parse(blocks, 1280, 1920, Bounds(0, 0, 410, 330))
+        assertEquals(PriceOutcomeType.PRICE, outcome.type)
+        assertEquals(680.0, outcome.price ?: -1.0, 0.0)
+        assertEquals("静音保温杯", outcome.productName)
+    }
+
+    @Test
+    fun promoLabelsCurrencyFragmentsAndUiWordsNeverBecomeProductNames() {
+        listOf(
+            "到手价:",
+            "到手价：",
+            "活动价：",
+            "券后价",
+            "预估到手价",
+            "价格：",
+            "¥",
+            "￥",
+            "暂停",
+            "换工作日",
+            "约9小时52分钟",
+            "商品名称："
+        ).forEach { label ->
+            val outcome = PriceParser.parse(
+                listOf(
+                    OcrBlock(label, Bounds(100, 690, 700, 740)),
+                    OcrBlock("¥680", Bounds(100, 755, 450, 825))
+                ),
+                1280,
+                1920
+            )
+            assertEquals("price must remain 680 with label " + label, PriceOutcomeType.PRICE, outcome.type)
+            assertEquals(680.0, outcome.price ?: -1.0, 0.0)
+            assertNull("label was mistaken for product name: " + label, outcome.productName)
+        }
+    }
+
+    @Test
+    fun explicitProductNameWinsOverNearerNoiseAndGenericTitleStillWorksWithoutLabel() {
+        val explicitLayout = listOf(
+            OcrBlock("活动价：", Bounds(100, 690, 500, 740)),
+            OcrBlock("商品名称： 静音保温杯 500ml", Bounds(100, 800, 700, 850)),
+            OcrBlock("¥680", Bounds(100, 900, 500, 970))
+        )
+        val explicit = PriceParser.parse(explicitLayout, 1280, 1920)
+        assertEquals(PriceOutcomeType.PRICE, explicit.type)
+        assertEquals("静音保温杯 500ml", explicit.productName)
+
+        val generic = PriceParser.parse(
+            listOf(
+                OcrBlock("轻量缓震通勤跑鞋 男女同款", Bounds(80, 420, 1000, 470)),
+                OcrBlock("到手价：¥399", Bounds(100, 700, 550, 770))
+            ),
+            1080,
+            2400
+        )
+        assertEquals("轻量缓震通勤跑鞋 男女同款", generic.productName)
+    }
 }

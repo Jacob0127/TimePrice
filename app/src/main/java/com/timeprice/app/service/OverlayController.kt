@@ -42,7 +42,7 @@ class OverlayController(
         fun onPositionChanged(x: Int, y: Int)
     }
 
-    private enum class Phase { SEARCHING, PRICE, UNKNOWN, PAUSED }
+    private enum class Phase { SEARCHING, WAITING_FOR_PAGE, PRICE, UNKNOWN, PAUSED }
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val root = LinearLayout(context)
@@ -257,6 +257,18 @@ class OverlayController(
         render()
     }
 
+    fun showWaitingForOtherApp() {
+        phase = Phase.WAITING_FOR_PAGE
+        result = null
+        primaryLabel.text = "隐私保护"
+        primaryText.text = "打开购物或测试页面后开始识别"
+        primaryText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+        details.visibility = View.GONE
+        footer.visibility = View.GONE
+        expandButton.visibility = View.GONE
+        syncWindow()
+    }
+
     fun showUnknown() {
         phase = Phase.UNKNOWN
         result = null
@@ -293,6 +305,7 @@ class OverlayController(
     private fun render() {
         when (phase) {
             Phase.SEARCHING -> showSearching()
+            Phase.WAITING_FOR_PAGE -> showWaitingForOtherApp()
             Phase.PAUSED -> showPaused()
             Phase.UNKNOWN -> showUnknown()
             Phase.PRICE -> {
