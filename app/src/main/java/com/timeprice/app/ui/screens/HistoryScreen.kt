@@ -105,6 +105,14 @@ fun HistoryScreen(
                             modifier = Modifier.testTag("history_switch")
                         )
                     }
+                    if (!state.usageAccessPermission) {
+                        Text(
+                            "使用情况访问未授权：新记录的来源会明确显示“来源未授权”，不影响价格换算。可在设置或识别服务页前往授权。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Accent,
+                            modifier = Modifier.padding(top = 10.dp)
+                        )
+                    }
                 }
             }
             if (state.history.isEmpty()) {

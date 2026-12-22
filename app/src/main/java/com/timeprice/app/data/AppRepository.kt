@@ -78,6 +78,7 @@ class AppRepository(context: Context) {
             .putInt(KEY_OVERLAY_X, clean.overlayX)
             .putInt(KEY_OVERLAY_Y, clean.overlayY)
             .putBoolean(KEY_NOTIFICATION_ASKED, clean.notificationAsked)
+            .putBoolean(KEY_PERMISSION_DISCLOSURE_ACCEPTED, clean.permissionDisclosureAccepted)
             .apply()
         _preferences.value = clean
     }
@@ -141,7 +142,8 @@ class AppRepository(context: Context) {
         historyEnabled = prefs.getBoolean(KEY_HISTORY_ENABLED, false),
         overlayX = prefs.getInt(KEY_OVERLAY_X, -1),
         overlayY = prefs.getInt(KEY_OVERLAY_Y, -1),
-        notificationAsked = prefs.getBoolean(KEY_NOTIFICATION_ASKED, false)
+        notificationAsked = prefs.getBoolean(KEY_NOTIFICATION_ASKED, false),
+        permissionDisclosureAccepted = prefs.getBoolean(KEY_PERMISSION_DISCLOSURE_ACCEPTED, false)
     )
 
     private fun loadRecognition(): RecognitionUiState = RecognitionUiState(
@@ -173,6 +175,7 @@ class AppRepository(context: Context) {
         private const val KEY_OVERLAY_X = "overlay_x"
         private const val KEY_OVERLAY_Y = "overlay_y"
         private const val KEY_NOTIFICATION_ASKED = "notification_asked"
+        private const val KEY_PERMISSION_DISCLOSURE_ACCEPTED = "permission_disclosure_accepted"
         private const val KEY_RECOGNITION_STATUS = "recognition_status"
         private const val KEY_RECOGNITION_MESSAGE = "recognition_message"
         private const val KEY_ACTIVE_PRICE = "active_price"

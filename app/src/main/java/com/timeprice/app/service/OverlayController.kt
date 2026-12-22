@@ -260,7 +260,7 @@ class OverlayController(
     fun showUnknown() {
         phase = Phase.UNKNOWN
         result = null
-        primaryLabel.text = "当前屏幕"
+        primaryLabel.text = "暂未识别"
         primaryText.text = "暂未识别到价格"
         primaryText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23f)
         details.visibility = if (expanded) View.VISIBLE else View.GONE

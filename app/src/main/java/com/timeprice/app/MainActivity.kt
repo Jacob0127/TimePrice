@@ -15,6 +15,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.timeprice.app.ui.MainViewModel
 import com.timeprice.app.ui.TimePriceApp
@@ -24,6 +26,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels { MainViewModel.Factory(application) }
     private var waitingForOverlaySettings = false
     private var projectionConsentPending = false
+    private var showPermissionDisclosure by mutableStateOf(false)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -59,7 +62,10 @@ class MainActivity : ComponentActivity() {
                     onHideOverlay = viewModel::hideOverlay,
                     onShowOverlay = viewModel::showOverlay,
                     onDeleteHistory = viewModel::deleteHistory,
-                    onClearHistory = viewModel::clearHistory
+                    onClearHistory = viewModel::clearHistory,
+                    showPermissionDisclosure = showPermissionDisclosure,
+                    onConfirmPermissionDisclosure = ::confirmPermissionDisclosure,
+                    onCancelPermissionDisclosure = { showPermissionDisclosure = false }
                 )
             }
         }
@@ -86,6 +92,24 @@ class MainActivity : ComponentActivity() {
                 com.timeprice.app.domain.model.RecognitionStatus.PAUSED
             )
         ) return
+        if (!viewModel.uiState.value.preferences.permissionDisclosureAccepted) {
+            // An app-owned explanation always precedes the first Android
+            // permission screen. Merely tapping enable changes no state and
+            // opens no system page until the user confirms this dialog.
+            showPermissionDisclosure = true
+            return
+        }
+        proceedAfterPermissionDisclosure()
+    }
+
+    private fun confirmPermissionDisclosure() {
+        if (!showPermissionDisclosure) return
+        showPermissionDisclosure = false
+        viewModel.updatePreferences { it.copy(permissionDisclosureAccepted = true) }
+        proceedAfterPermissionDisclosure()
+    }
+
+    private fun proceedAfterPermissionDisclosure() {
         if (!Settings.canDrawOverlays(this)) {
             waitingForOverlaySettings = true
             viewModel.markWaiting("请先允许“显示在其他应用上层”，用于展示工时卡片")

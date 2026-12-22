@@ -1,4 +1,92 @@
-# 时价 TIMEPRICE v0.1.0 工程实现与自测记录
++# 时价 TIMEPRICE v0.1.1 — R1 修复交付（当前权威版本）
+
+> 本节及同目录 R1 证据为当前交付依据。其后的 v0.1.0 记录保留作工程历史；其中“来源应用暂记当前屏幕”“首次开启直接跳授权页”等旧状态已被 v0.1.1 取代。旧候选 APK、旧提交始终保留，不覆盖。
+
+## 交付清单（v0.1.1 R1）
+
+- 新候选：`artifacts/TimePrice-v0.1.1-debug.apk`
+- 版本：versionCode 2 / versionName 0.1.1，applicationId 与 namespace 均为 `com.timeprice.app`
+- 大小：57,167,227 字节
+- SHA-256：`4f8f5ede1a51288b900f0774e1369ed4634da76e400ac5e06dfce3e435eb768b`
+- 签名：Android Debug RSA 2048，apksigner v2 验证通过，证书 SHA-256 与 v0.1.0 相同。
+- 冻结旧候选：`artifacts/TimePrice-v0.1.0-debug.apk`，大小 57,023,187 字节，SHA-256 `3cd63e0c55cb852a23046a3bf5adad1373926e0d8257ace0bbcc6d5d9ee4a05c`；候选源码提交 `0b05f1e74160eb952b171518207d5c7268fa0743`，后续文档提交 `773fd845d50fbcf34d0f3bd6e2d496bf2df16c19`。
+- 独立 QA 的文件、测试报告与证据均未由工程师修改或删除；工程师仅在自有的 docs/engineering/ 下补充回归输出。
+
+## R1 缺陷修复映射
+
+### BUG-F-001（P1）同块主价被独立负向文案或金额误杀
+
+重写 `domain/parser/PriceParser.kt` 的候选提取与上下文判断：
+
+- 不再把整块文本的负向词用于抹掉块内所有金额。先为每个金额记录独立数字区间、完整匹配前缀/后缀和属性，再由候选各自的局部上下文评分。
+- 负向语义只在负向标签/符号紧贴该金额前缀时归属该金额；例如运费后的 ¥12、优惠券后的 ¥50 属于各自金额，不会把前面的 ¥680 或“到手价¥680”标记为负向。
+- 同行后续的“已售1000+”“领券”“满300减50”“包邮”是独立尾随文字，不再污染先前合法主价。
+- “原价¥800 到手价¥680 运费¥12 优惠券¥50”只保留到手价 680；独立 block 的“原价/运费”邻接规则继续保留。
+- 回归断言：¥680 运费¥12 优惠券¥50、到手价¥680 运费¥12、¥680 已售1000+、¥680 优惠券¥50、¥680 领券、¥680 满300减50、包邮及无空格变体均返回 PRICE 680。
+
+### BUG-F-002（P1）负号或优惠语义被当作正售价
+
+- 对每个数字前的紧邻前缀做局部判断：保留原价/划线价/参考价、运费/邮费、优惠券/优惠、满减/满/减、立减/直降、省/返现、月供/每期/定金、销量/评价/编号等语义。
+- 负号（含全角、Unicode 减号与常见破折号）或加号紧邻金额/货币符号时，整个金额拒绝，不进入候选、评分、确认或历史。
+- 仅靠货币符号或“元”不能绕过负向语义：-¥50、-￥50、优惠 -¥50、-680元、省680元、优惠680元、立返/返现、满300元减50元均返回 NO_PRICE；独立 ¥680、到手价、活动价、券后价保持正价。
+- 回归用例另涵盖“¥680 立减 -¥50”：前一个明确售价仍保留 680，后面的负号优惠不会误当售价，也不会抹掉前价。
+
+### BUG-F-003（P2）非法小数/千分位被前缀截断
+
+- 金额正则改为严格完整 token：最多两位小数；千分位只能是 1–3 位首位加若干“逗号+恰好三位”；数字后使用否定前瞻拒绝紧邻数字、点或逗号，元后缀前同样约束。
+- 无法合法消费的 token 不再回退到更短前缀；¥12.345、¥12.999、¥1,23、¥680.000、到手价¥12.345、12.345元、¥1,23.45、¥12,3456 等全部不被转为正价。
+- 合法边界继续接受：¥12.34、¥12.99、¥1,234、¥680.00、¥1,234.56、￥ 680 元、券后价¥199.90。
+- 对混合行“非法金额 + 运费/优惠券/领券”也断言不产生正价；零金额仍被拒绝。
+
+### BUG-F-004（P2）历史来源应用为占位
+
+- 新增 `recognition/SourceAppResolver.kt`，使用标准 Android UsageStatsManager 与本包 AppOps 授权，不依赖私有接口。
+- 仅当用户已开启识别记录、一个价格已连续确认并准备写入历史时，才在 IO 协程查询来源：先查最近 10 分钟 UsageEvents 的最后 ACTIVITY_RESUMED（API26–28 用 MOVE_TO_FOREGROUND），若该 ROM 无事件再回退到 24 小时聚合的 lastTimeUsed 最新项。
+- 包名经 PackageManager 转应用标签；当前包可见性限制或未安装导致无法解析时回退到真实包名，不编造应用名。来源记录最大 60 字符；应用实现不采集其他使用统计、不使用网络上传。
+- 未授予使用情况访问、AppOps 非 MODE_ALLOWED、查询异常或无可用结果时，统一保存明确文案“来源未授权”。历史模型缺省值也已是“来源未授权”。
+- 数据库升级至 v2；v1 时所有旧记录来源都是不可恢复的占位值，升级时全部标为“来源未记录（旧版）”，不会冒充真实应用，也不会继续写入旧文案。
+- Manifest 新增 PACKAGE_USAGE_STATS（特殊访问，不保证自动授予，也不通过运行时权限弹窗申请）；设置页和识别服务页均解释“仅历史写入读取前台应用名、不是截屏前提”，并新增跳转系统标准 ACTION_USAGE_ACCESS_SETTINGS 的入口（testTag：settings_usage_access、service_usage_access）。
+- 未授权不影响手动试算、自动识别和价格换算；历史页明确提示新记录来源会显示“来源未授权”。
+- 测试方法见同目录 `QA_SOURCE_APP_TEST_GUIDE.md`（adb appops 授予/撤销仅用于测试设备）。
+
+### BUG-D-001（P1，本轮 R1 追加）首次启用前缺少应用内说明
+
+- 新增 `AppPreferences.permissionDisclosureAccepted`（默认 false，本地保存），首次点击首页或服务页的“开启自动识别”只显示应用内 AlertDialog，不改识别状态、不置“等待授权”、不启动服务、不打开系统权限页。
+- 说明标题“开启自动识别前，请先了解”，明确列出：悬浮窗用于显示可拖动工时卡片；屏幕捕获只在系统随后同意后用于本机 OCR，不保存/不上传，不读取购物账号；通知用于暂停/停止；拒绝任何权限仍可设置工资、排班和手动试算。
+- “暂不开启”/返回键/点外部只关闭说明框，偏好保持未确认，不改 autoRecognition、不置 WAITING、不进入任何系统授权页；下一次点击仍会再次看到说明。
+- “了解，继续”（testTag disclosure_continue）才记录已说明，然后才走原悬浮窗→通知→系统 MediaProjection 同意流程。确认后再次点击启用不会重复弹出本应用说明框；系统每次会话所需的授权弹窗仍由 Android 平台决定。
+- 弹窗与控件 testTag：permission_disclosure_dialog、disclosure_cancel、disclosure_continue。未完成首次引导时无法启用识别，也不会出现该框。
+
+## 测试、静态证据与最终构建
+
+最终命令（JDK 21、Android SDK D:\SDK、Gradle 9.4.1、AGP 9.2.0）：
+
+    gradle.bat :app:testDebugUnitTest :app:assembleDebug --console=plain
+    apksigner.bat verify --verbose --print-certs artifacts\TimePrice-v0.1.1-debug.apk
+    aapt2.exe dump permissions artifacts\TimePrice-v0.1.1-debug.apk
+    aapt2.exe dump badging artifacts\TimePrice-v0.1.1-debug.apk
+
+最终结果：BUILD SUCCESSFUL；37 项 JUnit / 0 失败 / 0 跳过。原 30 项断言全部保留且未删减：WorkTimeCalculator 7、SettingsValidator 5、PriceParser 11、PriceDebouncer 4、Luma 3；新增 PriceParserRegressionR1Test 7，覆盖每条 R1 正常、负向、非法 token、混合候选与边界回归。证据：R1_JUNIT_SUMMARY.txt。
+
+此外，将独立 QA 原有 FunctionalHarness.java、AdversarialProbe.java 原样编译到临时目录并直接链接本轮新编译类（未改 QA 源/证据）：
+
+- FunctionalHarness：pass=44，fail=0；原失败 F-PRICE-006、F-PRICE-014 均 PASS，包括 1000 block 性能/确定性回归。证据：R1_DOMAIN_HARNESS_OUTPUT.txt。
+- AdversarialProbe：所有 valid-price-with-negative-suffix 返回主价 680；所有 discount-not-price 与 numeric-token-boundary 均 NO_PRICE/null；重复价与裁剪高候选仍 UNCERTAIN。证据：R1_ADVERSARIAL_OUTPUT.txt。
+
+APK 证据：R1_APK_VERIFY.txt、R1_APK_BADGING.txt。最终包声明权限仅 SYSTEM_ALERT_WINDOW、FOREGROUND_SERVICE、FOREGROUND_SERVICE_MEDIA_PROJECTION、POST_NOTIFICATIONS、PACKAGE_USAGE_STATS 与 AndroidX 内部动态接收器权限；没有 INTERNET、ACCESS_NETWORK_STATE、无障碍、存储或录音。versionCode=2，versionName=0.1.1，minSdk26，targetSdk36。生产源码已不再出现旧历史占位；sourceApp 赋值只来自 SourceAppResolver（另可读取数据库已有来源）。
+
+## 本轮未验证项与限制
+
+- 按项目经理 R1 指示，本轮暂停手动真机长测；v0.1.1 未在设备上安装运行。编译、37 项 JVM、独立领域夹具、签名、权限/版本静态检查已完成；v0.1.1 的 UI 交互、实际 UsageStats 授权/撤销、真实来源标签、Database upgrade、首次说明框取消与继续需由独立测试/项目经理在合适设备回归，不能写成真机 PASS。
+- SourceAppResolver 对当前前台的定义基于 Android 标准活跃/resumed 事件及聚合回退；多窗口/分屏并行前台、厂商 ROM 不发事件、未知包标签时可能只能返回真实包名或明确的“来源未授权”。不保证所有 OEM 相同。
+- 使用情况访问是特殊 AppOps 权限，用户需到系统“使用情况访问”授权；测试用 appops 命令仅辅助验证，应用自身没有自动授权或绕过的代码。
+- 真实购物应用 OCR 准确率和旧版已列硬件/系统限制未由本轮改变；README 中的自动识别能力边界仍适用。v0.1.1 仍是 debug 签名测试候选，不是商店发布包。
+- 补丁源码提交/哈希将在本轮 git 提交后由项目经理通知与远端记录关联；本文件中的 APK 哈希是最终固定包，不是早先被替换的中间构建。
+
+---
+
+
+# （历史存档）时价 TIMEPRICE v0.1.0 工程实现与自测记录
 
 ## 交付物
 

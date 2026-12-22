@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Column as ColumnLayout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -15,9 +16,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,7 +65,10 @@ fun TimePriceApp(
     onHideOverlay: () -> Unit,
     onShowOverlay: () -> Unit,
     onDeleteHistory: (Long) -> Unit,
-    onClearHistory: () -> Unit
+    onClearHistory: () -> Unit,
+    showPermissionDisclosure: Boolean,
+    onConfirmPermissionDisclosure: () -> Unit,
+    onCancelPermissionDisclosure: () -> Unit
 ) {
     var screen by rememberSaveable { mutableStateOf(AppScreen.HOME) }
     var salaryReturn by rememberSaveable { mutableStateOf(AppScreen.HOME) }
@@ -166,6 +172,74 @@ fun TimePriceApp(
             }
         }
     }
+    if (showPermissionDisclosure) {
+        PermissionDisclosureDialog(
+            onConfirm = onConfirmPermissionDisclosure,
+            onCancel = onCancelPermissionDisclosure
+        )
+    }
+}
+
+@Composable
+private fun PermissionDisclosureDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        modifier = Modifier.testTag("permission_disclosure_dialog"),
+        containerColor = Paper,
+        shape = RoundedCornerShape(26.dp),
+        title = {
+            Text("开启自动识别前，请先了解", style = MaterialTheme.typography.titleLarge, color = Ink)
+        },
+        text = {
+            ColumnLayout {
+                Text(
+                    "继续后，时价会先请求以下系统权限；只有你同意，才会进入对应的授权页面。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink
+                )
+                Text(
+                    "• 悬浮窗：在其他应用上方显示“这件东西要工作多久”的卡片，可拖动、收起、隐藏或关闭。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+                Text(
+                    "• 屏幕捕获：仅用于本机 OCR 识别商品售价。只有你在随后系统弹窗中允许后才会读取屏幕，画面在内存中处理，不保存截图、不上传。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                Text(
+                    "• 通知：显示识别状态以及暂停、隐藏和停止操作。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                Text(
+                    "你可以选择“暂不开启”。不授权任何权限，仍可正常设置工资、排班和使用手动价格试算。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Muted,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag("disclosure_continue")
+            ) {
+                Text("了解，继续", color = Pine)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onCancel,
+                modifier = Modifier.testTag("disclosure_cancel")
+            ) {
+                Text("暂不开启", color = Muted)
+            }
+        }
+    )
 }
 
 @Composable

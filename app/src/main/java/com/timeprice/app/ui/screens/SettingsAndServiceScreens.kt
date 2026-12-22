@@ -1,5 +1,9 @@
 package com.timeprice.app.ui.screens
 
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.timeprice.app.BuildConfig
 import com.timeprice.app.domain.calculator.WorkTimeCalculator
@@ -64,6 +69,7 @@ fun SettingsScreen(
     onUpdatePreferences: ((AppPreferences) -> AppPreferences) -> Unit
 ) {
     val prefs = state.preferences
+    val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp).testTag("settings_screen")
@@ -175,6 +181,25 @@ fun SettingsScreen(
                 )
             }
             Spacer(Modifier.height(15.dp))
+            ThinDivider()
+            Spacer(Modifier.height(13.dp))
+            Text("历史来源应用", style = MaterialTheme.typography.titleMedium, color = Ink)
+            Text(
+                if (state.usageAccessPermission) {
+                    "已允许使用情况访问。开启识别记录后，仅在价格确认写入历史时读取当前前台应用名，例如“淘宝”“京东”或应用包名；其他时间不查询。"
+                } else {
+                    "未允许使用情况访问。这不影响识别和换算；开启历史时来源会如实显示“来源未授权”，不会编造应用名。"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (state.usageAccessPermission) Muted else Accent,
+                modifier = Modifier.padding(top = 3.dp, bottom = 10.dp)
+            )
+            SecondaryAction(
+                text = "前往系统授权来源应用访问",
+                onClick = { openUsageAccessSettings(context) },
+                modifier = Modifier.fillMaxWidth().testTag("settings_usage_access")
+            )
+            Spacer(Modifier.height(15.dp))
             SecondaryAction(text = "管理识别服务与权限", onClick = onOpenService, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(13.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -197,7 +222,7 @@ fun SettingsScreen(
                 Column {
                     Text("本地优先，不上传屏幕", style = MaterialTheme.typography.titleMedium, color = Ink)
                     Text(
-                        "不需要账号。画面只在本机内存中用于识别，不保存完整截图；应用没有网络权限，只保存你填写的数据和主动开启的识别记录。",
+                        "不需要账号。画面只在本机内存中用于识别，不保存完整截图；应用没有网络权限，只保存你填写的数据和主动开启的识别记录。来源应用名称只来自你授权的系统使用情况访问，且仅在本机用于历史显示。",
                         style = MaterialTheme.typography.bodySmall,
                         color = Muted,
                         modifier = Modifier.padding(top = 4.dp)
@@ -230,6 +255,7 @@ fun ServiceScreen(
 ) {
     val recognition = state.recognition
     val active = state.serviceActive
+    val context = LocalContext.current
     val paused = recognition.status == RecognitionStatus.PAUSED
     val running = recognition.status == RecognitionStatus.RUNNING
     val currentPrice = recognition.activePrice
@@ -306,6 +332,14 @@ fun ServiceScreen(
                 deniedText = "未允许"
             )
             ThinDivider()
+            PermissionRow(
+                label = "使用情况访问（记录来源）",
+                detail = "仅在写入本地历史时读取当前前台应用名；不是读取屏幕的前提",
+                granted = state.usageAccessPermission,
+                grantedText = "已允许",
+                deniedText = "未授权"
+            )
+            ThinDivider()
             Row(modifier = Modifier.fillMaxWidth().padding(top = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("前台识别服务", style = MaterialTheme.typography.titleMedium, color = Ink)
@@ -329,6 +363,22 @@ fun ServiceScreen(
                 )
             }
         }
+        Spacer(Modifier.height(10.dp))
+        SecondaryAction(
+            text = if (state.usageAccessPermission) "管理来源应用访问" else "前往授权来源应用访问",
+            onClick = { openUsageAccessSettings(context) },
+            modifier = Modifier.fillMaxWidth().testTag("service_usage_access")
+        )
+        Text(
+            if (state.usageAccessPermission) {
+                "来源权限已授予：新识别记录会保存当前应用名称或包名。"
+            } else {
+                "来源权限未授予：新识别记录的来源会写“来源未授权”。此权限独立于截屏和悬浮窗，不授权也能正常换算。"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = if (state.usageAccessPermission) Muted else Accent,
+            modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
+        )
         Spacer(Modifier.height(18.dp))
 
         if (!active) {
@@ -386,6 +436,15 @@ fun ServiceScreen(
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
         )
         Spacer(Modifier.height(26.dp))
+    }
+}
+
+/** Opens the standard Android special-access screen; no privileged method is bundled. */
+private fun openUsageAccessSettings(context: Context) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+    } catch (_: RuntimeException) {
+        Toast.makeText(context, "无法打开使用情况访问设置，请到系统设置中手动授权", Toast.LENGTH_LONG).show()
     }
 }
 

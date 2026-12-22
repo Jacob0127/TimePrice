@@ -46,6 +46,7 @@ import com.timeprice.app.domain.parser.PriceParser
 import com.timeprice.app.recognition.LumaChangeDetector
 import com.timeprice.app.recognition.OcrEngine
 import com.timeprice.app.recognition.ScreenChange
+import com.timeprice.app.recognition.SourceAppResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -456,7 +457,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                     productName = outcome.productName ?: "",
                     price = price,
                     workMinutes = calculation.roundedMinutes,
-                    sourceApp = "当前屏幕",
+                    sourceApp = withContext(Dispatchers.IO) { SourceAppResolver.resolve(this@ScreenCaptureService, now) },
                     recognizedAt = now
                 )
                 withContext(Dispatchers.IO) { repository.addHistory(record) }

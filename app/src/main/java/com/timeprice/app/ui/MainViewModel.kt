@@ -17,6 +17,7 @@ import com.timeprice.app.domain.model.HistoryRecord
 import com.timeprice.app.domain.model.RecognitionStatus
 import com.timeprice.app.domain.model.RecognitionUiState
 import com.timeprice.app.domain.model.UserSettings
+import com.timeprice.app.recognition.SourceAppResolver
 import com.timeprice.app.service.ScreenCaptureService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,7 +31,8 @@ data class MainUiState(
     val recognition: RecognitionUiState = RecognitionUiState(),
     val history: List<HistoryRecord> = emptyList(),
     val overlayPermission: Boolean = false,
-    val notificationPermission: Boolean = false
+    val notificationPermission: Boolean = false,
+    val usageAccessPermission: Boolean = false
 ) {
     val serviceActive: Boolean
         get() = recognition.status == RecognitionStatus.RUNNING ||
@@ -56,7 +58,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             recognition = recognition,
             history = history,
             overlayPermission = Settings.canDrawOverlays(app),
-            notificationPermission = notificationsAllowed()
+            notificationPermission = notificationsAllowed(),
+            usageAccessPermission = SourceAppResolver.hasUsageAccess(app)
         )
     }.stateIn(
         scope = viewModelScope,
@@ -67,7 +70,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             recognition = repository.recognition.value,
             history = repository.history.value,
             overlayPermission = Settings.canDrawOverlays(app),
-            notificationPermission = notificationsAllowed()
+            notificationPermission = notificationsAllowed(),
+            usageAccessPermission = SourceAppResolver.hasUsageAccess(app)
         )
     )
 

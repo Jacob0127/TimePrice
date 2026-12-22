@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.timeprice.app.domain.model.HistoryRecord
 
-class HistoryDatabase(context: Context) : SQLiteOpenHelper(context, "timeprice.db", null, 1) {
+class HistoryDatabase(context: Context) : SQLiteOpenHelper(context, "timeprice.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """
@@ -22,7 +22,16 @@ class HistoryDatabase(context: Context) : SQLiteOpenHelper(context, "timeprice.d
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            // v0.1.0 could not know the real source. Mark those rows honestly
+            // instead of presenting the old placeholder as a real app label.
+            val values = ContentValues().apply { put("source_app", "来源未记录（旧版）") }
+            // Every v1 row came from a build that could only write a generic
+            // placeholder, so none can be promoted to a real source label.
+            db.update("recognition_history", values, null, null)
+        }
+    }
 
     @Synchronized
     fun insert(record: HistoryRecord): Long {

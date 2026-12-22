@@ -49,7 +49,8 @@ data class AppPreferences(
     val historyEnabled: Boolean = false,
     val overlayX: Int = -1,
     val overlayY: Int = -1,
-    val notificationAsked: Boolean = false
+    val notificationAsked: Boolean = false,
+    val permissionDisclosureAccepted: Boolean = false
 )
 
 enum class RecognitionStatus(val label: String) {
@@ -71,12 +72,14 @@ data class RecognitionUiState(
     val overlayAttached: Boolean = false
 )
 
+const val SOURCE_UNAVAILABLE = "来源未授权"
+
 data class HistoryRecord(
     val id: Long = 0,
     val productName: String = "",
     val price: Double,
     val workMinutes: Long,
-    val sourceApp: String = "当前屏幕",
+    val sourceApp: String = SOURCE_UNAVAILABLE,
     val recognizedAt: Long
 )
 
