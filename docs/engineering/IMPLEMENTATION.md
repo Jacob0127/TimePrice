@@ -1,4 +1,54 @@
-# 时价 TIMEPRICE v0.1.4 — R4 真机 ML Kit 商品名提取修复（当前权威版本）
+# 时价 TIMEPRICE v0.1.5 — R5 真机 ML Kit 标签容错与历史名称原位补全（当前权威版本）
+
+> 当前候选为 v0.1.5。v0.1.4及更早的冻结APK、提交、哈希与文档全部保留不覆盖。
+
+## 交付清单
+
+- 候选 APK：artifacts/TimePrice-v0.1.5-debug.apk
+- 版本：versionCode 6 / versionName 0.1.5；包名 com.timeprice.app
+- 大小：57,072,430 字节
+- SHA-256：9f01850a4c18f10dd3163634a005dd6ab04c8f3ad7a0cea716d679f8783e04e8
+- 最终确定源码提交：ce75bbff7149d577bb8fe4f83403d68967ae4035
+- 本轮仅改商品名标签容错、去抖名称identity、同页历史原位更新、测试/版本/文档；未改D-204/205/206安全、锁屏、遮罩与稳定页单条策略。
+- 签名：Android Debug RSA2048，apksigner v2通过，证书SHA-256 a17a5fbcd68fd9495ff1976c90890126d4d41fd9835d0023bd67fd4365327285。
+- 冻结v0.1.4：57,072,430字节 / 4ecc8d56b77228507a677cf9a438666e3a5b20f3c58512e659d61ae5e818513a；v0.1.3及更早未覆盖。
+
+## R5 真机问题
+
+v0.1.4真实ML Kit：普通680首次确认 active_product为空、历史row1 product_name为空；干扰页后段才补成静音保温杯并新增row2；低价100页把标签识别成“商品各祢:静音保温杯”，active_product与row3保存了带错别字标签前缀的整串。根因：显式标签正则仅接受精确“商品名称/商品名/品名”，且去抖key仅含价格，空名已提交后可信名到来不能再次提交/更新。
+
+## 修复映射
+
+### 1. ML Kit标签OCR变体容错
+
+- 价格上方/极近同排（既有位置限制）的显式标签扩展为：以“商品”开头、后接0–4个名称混淆字（名/称/各/祢/你）并带冒号，或“品名”带冒号。
+- “商品各祢:静音保温杯”“商品各称：静音保温杯”“商品称:静音保温杯”等直接取冒号后的值并清理前导冒号/空格/间隔点，输出干净“静音保温杯”；拆块标签Only模式同步支持这些变体，继续同行右侧/下一行重建。
+- 噪声过滤补充“商品+短非标签前缀+冒号”形态，非名称标签（如“商品推荐:…”）不会作为商品名；正常商品名与下方控件排除规则保持。
+
+### 2. 同价空名→可信名补全
+
+- PriceDebouncer.keyOf在PRICE结果中纳入规范化productName：无名key保持兼容的price:680，有名为price:680|name:静音保温杯。可信名称须连续两次观察相同才提交；无名与有名交替会重置pending。
+- 已确认可信名后，后续单次/连续OCR漏读名称不会降级：PriceDebouncer检测到已提交同名key时忽略blank-name结果，active_product不会被清空。
+- HistoryWriteGate新增decide(pageRevision, priceKey, productName) -> IGNORE/INSERT/UPDATE_NAME。首次空名可INSERT一行；同页同价后续非空可信名返回UPDATE_NAME；重复同名或后续空名IGNORE；同页确认价格变化或真实页面代际变化仍INSERT新行。
+- Service维护当前历史行ID。INSERT时记录repository.addHistory返回id；UPDATE_NAME调用HistoryDatabase/AppRepository.updateHistoryProductName原位更新该行product_name并刷新历史StateFlow，不新增第二条。无行ID/用户已删除行时不伪造重复记录。已有非空名称也可被后续连续确认的可信名称原位纠正，仍不增行。
+- 首次名称为空但后段补全时：active_product更新为静音保温杯，当前历史行原空名被更新为静音保温杯，行数保持一页一条；D-206持续稳定不重复保持。
+
+## R5 回归与验证
+
+- 新增/增强测试：PriceParserRegressionR4ProductNameTest共10项（原7 + 混淆标签内联/拆块/非标签商品前缀3）；PriceDebouncerTest 5项（新增两次可信名补全且不降级）；HistoryWriteGateTest 7项（新增空名原位更新、价格/页面变化仍新增、名称原位纠正不重复）。最终clean A构建 JUnit 81项 / 0失败 / 0跳过，原74项保留。证据 R5_JUNIT_SUMMARY.txt。
+- 最终clean A类复跑独立QA探针（源只读）：R5ProductNameProbe pass=5 fail=0；R4StateProbe pass=16 fail=0；R3FixtureProbe pass=8 fail=0；RegressionProbeR2 pass=80 fail=0；FunctionalHarness pass=44 fail=0；AdversarialProbe无FAIL。证据 R5_PRODUCT_NAME_PROBE_OUTPUT.txt、R5_STATE_PROBE_OUTPUT.txt、R5_FIXTURE_PROBE_OUTPUT.txt、R5_REGRESSION_PROBE_OUTPUT.txt、R5_FUNCTIONAL_HARNESS_OUTPUT.txt、R5_ADVERSARIAL_OUTPUT.txt。
+- 提交ce75bbf的git archive导出到两份不同路径全新副本A/B，固定JDK21/SDK36.1/Gradle9.4.1/同一debug keystore，离线无守护进程clean构建；A 1m08s、B 1m，各44任务，均57072430字节 / 9f01850a4c18f10dd3163634a005dd6ab04c8f3ad7a0cea716d679f8783e04e8。交付APK直接复制A。证据 R5_CLEAN_BUILD_A/B.log、R5_REPRODUCIBILITY.txt、R5_APK_HASH/VERIFY/BADGING。
+- apksigner v2通过；aapt2确认versionCode6/0.1.5；权限未新增，无INTERNET。
+
+## R5 验证边界
+
+- 工程师证据为JVM/独立探针/静态/双clean构建；真实ML Kit最终输出仍是验收依据。真实设备需在固定v0.1.5确认普通/干扰/低价页首次空名后是否在合理时间补全、历史是否原位更新为干净静音保温杯且行数不增。
+- 若真实ML Kit一直无法识别可信名称，允许最终为空并显示“识别到的商品”，但不得保存任何标签/控件/场景前缀；不能将RapidOCR或JUnit结果冒充真机通过。
+- 本轮不改D-204/205/206安全/锁屏/历史稳定页门控；独立设备仍需确认这些v0.1.3/R4通过项未回退。
+
+---
+
+# （历史交付）时价 TIMEPRICE v0.1.4 — R4 真机 ML Kit 商品名提取修复
 
 > 当前候选为 v0.1.4。v0.1.3、v0.1.2、v0.1.1、v0.1.0 的冻结 APK、提交、哈希与文档全部保留不覆盖。
 
