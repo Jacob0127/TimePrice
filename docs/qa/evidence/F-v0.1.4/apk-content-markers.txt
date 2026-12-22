@@ -1,0 +1,12 @@
+classes10.dex contains ProtectedFrameDetector
+classes10.dex contains LockStateTracker
+classes3.dex contains Lcom/timeprice/app/domain/parser/PriceParser;
+classes3.dex contains HistoryWriteGate
+classes3.dex contains ProtectedFrameDetector
+classes3.dex contains LockStateTracker
+classes6.dex contains Lcom/timeprice/app/domain/parser/PriceParser;
+classes6.dex contains reconstructExplicitName
+classes6.dex contains isNamePositionAllowed
+classes6.dex contains cleanProductValue
+classes6.dex contains explicitProductLabelOnly
+classes9.dex contains HistoryWriteGate

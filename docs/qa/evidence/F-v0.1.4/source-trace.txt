@@ -1,0 +1,3 @@
+production_commit=5182445d7fa7eb6dba424805139d89113d671bea
+delivery_commit=d94d78750aea14e367e07f69ec0326789dbdd4f1
+--- production..delivery app/config diff ---

@@ -1,0 +1,13 @@
+TimePrice v0.1.4 R5 独立证据摘要
+候选：artifacts/TimePrice-v0.1.4-debug.apk；57,072,430 bytes；SHA-256 4ecc8d56b77228507a677cf9a438666e3a5b20f3c58512e659d61ae5e818513a。
+源码提交5182445d7fa7eb6dba424805139d89113d671bea；交付d94d78750aea14e367e07f69ec0326789dbdd4f1；main=origin/main；production..delivery app/config diff为空。
+版本/签名/权限：versionCode5/versionName0.1.4；apksigner Verifies v2/1 signer，证书SHA-256 a17a5fbc…327285；权限与v0.1.3完全相同，无INTERNET/ACCESS_NETWORK_STATE/存储/通讯录/录音；542归档条目。
+独立clean重建：从5182445 git archive54文件到全新docs/qa/verification/rebuild-R5-5182445；JDK21/ANDROID_HOME D:\SDK/Gradle wrapper :app:testDebugUnitTest :app:assembleDebug --offline --no-daemon；44任务实际执行，BUILD SUCCESSFUL约1m11s；重建57072430 bytes / 4ecc8d56…818513a与交付完全一致。工程师JUnit74项0失败0跳过（新增PriceParserRegressionR4ProductNameTest7）。
+独立夹具：FunctionalHarness44/44；AdversarialProbe退出0全部预期；RegressionProbeR2 80/80；R3FixtureProbe8/8；R4StateProbe16/16；新增R5ProductNameProbe5/5。全部链接隔离重建产物实际运行，日志保存在同目录。
+新增商品名逻辑：
+- PriceParser显式标签改为整串匹配并拆出value；仅标签块时调用reconstructExplicitName从同行右侧或紧邻下一行重建；cleanProductValue去除前后空白/冒号/点等。
+- findProductName新增isNamePositionAllowed：候选中心须明显在价格上方或极近同一行；价格下方控件/场景标签/建议等不参与，即使其被OCR误读成“低价高品/混合千扰”等；噪声词表补场景前缀及误读变体。
+- 独立R5ProductNameProbe：同行拆块/前导冒号→PRICE680+静音保温杯；下方控件与下方显式标签→PRICE680 productName=null；上方显式名胜过下方噪声→静音保温杯；极近同行普通标题→保温杯。
+- 真实D-v0.1.1 1280×800 OCR行R3FixtureProbe仍8/8：41/45 PRICE680+静音保温杯，48 UNCERTAIN/null，会员168及显式名，原价+到手价680均保持。
+APK进入：重建哈希与交付一致；dex实际检出PriceParser、reconstructExplicitName、isNamePositionAllowed、cleanProductValue、explicitProductLabelOnly，以及HistoryWriteGate/ProtectedFrameDetector/LockStateTracker；未检出旧当前屏幕/fakeocr；生产源无假OCR/固定价格/占位。真实ML Kit设备最终商品名验证由设备同事R5完成，本证据不等同设备运行。
+
