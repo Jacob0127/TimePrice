@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.timeprice.qa.fixture"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <!-- Deliberately no uses-permission entries, including no INTERNET. -->
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+
+    <application
+        android:allowBackup="false"
+        android:label="时价 QA 夹具"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:usesCleartextTraffic="false">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="时价 QA 夹具"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".SecureActivity"
+            android:exported="false"
+            android:label="禁止截屏测试页"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".BlankActivity"
+            android:exported="false"
+            android:label="空白测试页"
+            android:screenOrientation="portrait" />
+    </application>
+</manifest>

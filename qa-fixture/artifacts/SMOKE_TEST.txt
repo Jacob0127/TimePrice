@@ -1,0 +1,42 @@
+TimePrice QA Fixture — build and smoke record
+================================================
+Date: 2026-12-22 (Asia/Shanghai; build at 2026-12-22T08:05:00Z)
+Artifact: D:\ideaCode\TimePrice\qa-fixture\artifacts\TimePriceQaFixture.apk
+SHA-256: 3c67bf2684730ee8c04221cdecdf9095a537bcb62539e465777890c17e82ad76
+Bytes: 16787
+Package: com.timeprice.qa.fixture
+Version: 1.0 (versionCode 1); minSdk 26; targetSdk 34; compileSdk 36
+Build inputs: D:\jdk\jdk21; D:\SDK\build-tools\36.1.0; D:\SDK\platforms\android-36\android.jar
+Manifest permissions: none
+Signature: apksigner verify success; v2=true v3=true; Android Debug test certificate SHA-256 a17a5fbcd68fd9495ff1976c90890126f4d41fd9835d0023bd67fd4365327285
+
+Purpose
+-------
+Independent QA fixture only. Not linked, packaged, or installed as part of com.timeprice.app. No production code was edited. All fixture sources, build output and notes live under qa-fixture/ and docs/qa/FIXTURE_README.md.
+
+Smoke device
+------------
+adb serial: J30Z30CQ611150000077
+adb product/model/device: CMF / comtek_premium / rk_pad_premium
+Captured logical display image: 1200x1920 PNG
+Note: this is the other adb device that appeared during fixture work, not the primary M3 recorded as E1 in the test plan. Android release/SDK was not captured for J30 because adb became busy after smoke; do not infer a version for it here.
+
+Observed smoke results (fixture only; NOT product acceptance)
+-----------------------------------------------------------
+1. adb install -r succeeded; incremental install reported Success; am start -W Cold 609ms; topResumedActivity was com.timeprice.qa.fixture/.MainActivity; pid existed; no FATAL EXCEPTION/AndroidRuntime matched in initial pid logcat excerpt.
+2. Normal scene A: UI hierarchy contained visible text:
+   TIMEPRICE · QA FIXTURE; 场景 A · 普通商品; 商品名称：静音保温杯; 到手价：¥680; controls; footer.
+   Price bounds [88,433][1112,640] within 1200x1920 screenshot, all buttons/footer within screen.
+3. Mixed scene C: texts included 到手价：¥680, 原价：¥1280 (strike-through in source), 运费：¥12, 优惠券：满100元减20元, 月销：3000+, 商品编号：123456789012, plus controls. All were in hierarchy bounds within 1920px.
+4. Conflict scene D: 活动价：¥199 and 会员价：¥168 were both present in equal 54sp bold main-price box; 原价：¥299 present.
+5. Dynamic scene E: initial 到手价：¥680; controls 切换价格 [70,738][592,861] and 自动轮换：关 [608,738][1130,861]. After manual tap: 到手价：¥100 / 自动轮换：关. After enabling auto: label 开 and price ¥100; later dumps observed ¥199 then ¥680 with label 开 (dump commands are slow, so actual elapsed time exceeded one interval). After turning off: label 关 and price remained ¥100. Source period is 6000ms and sequence 680,100,199,1999.
+6. BlankActivity: topResumedActivity was com.timeprice.qa.fixture/.BlankActivity; uiautomator dump had no app text nodes.
+7. SecureActivity: topResumedActivity was com.timeprice.qa.fixture/.SecureActivity; UI hierarchy showed 禁止截屏测试页, explanation and 受保护价格：¥9999. Window dump for its app token showed fl=KEEP_SCREEN_ON LAYOUT_IN_SCREEN SECURE ... This confirms the fixture requested the system secure flag. It does NOT claim product stops OCR; that is tested against the product APK. No root or bypass was used.
+8. Cleanup: after smoke the fixture was stopped with am force-stop, returned to Home, and com.timeprice.qa.fixture was uninstalled successfully from J30Z30CQ611150000077; pm path returned empty. No fixture remains installed by this QA work.
+
+Not yet covered by this fixture smoke
+------------------------------------
+MediaProjection capture of fixture and expected blackout/OCR stop behavior (requires product workflow).
+Formal E1 M3 install (fixture was smoke-tested on J30 only).
+Device privacy acceptance status; all DP cases remain NOT_RUN for the product.
+

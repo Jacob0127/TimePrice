@@ -1,0 +1,15 @@
+name=TimePriceQaFixture.apk
+package=com.timeprice.qa.fixture
+versionName=1.0
+versionCode=1
+minSdk=26
+targetSdk=34
+manifestPermissions=none
+sha256=3c67bf2684730ee8c04221cdecdf9095a537bcb62539e465777890c17e82ad76
+bytes=16787
+builtUtc=2026-12-22T08:05:00Z
+jdk=D:\jdk\jdk21
+buildTools=D:\SDK\build-tools\36.1.0
+androidJar=D:\SDK\platforms\android-36\android.jar
+signerKeystore=C:\Users\admin38\.android\debug.keystore
+signerAlias=androiddebugkey
