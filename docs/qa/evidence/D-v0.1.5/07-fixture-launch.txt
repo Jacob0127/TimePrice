@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.timeprice.qa.fixture/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.timeprice.qa.fixture/.MainActivity
+TotalTime: 284
+WaitTime: 291
+Complete
