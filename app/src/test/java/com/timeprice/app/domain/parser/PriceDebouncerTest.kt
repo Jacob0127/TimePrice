@@ -60,4 +60,26 @@ class PriceDebouncerTest {
         assertTrue(first.pendingConfirmation)
         assertEquals(299.0, debouncer.submit(price(299.0)).committed!!.price!!, 0.0)
     }
+
+    @Test
+    fun productNameEnrichmentCommitsAfterTwoObservationsAndNeverDowngradesToNull() {
+        val debouncer = PriceDebouncer()
+        val unnamed = PriceOutcome(PriceOutcomeType.PRICE, price = 680.0, productName = null)
+        val named = unnamed.copy(productName = "静音保温杯")
+        assertNull(debouncer.submit(unnamed).committed)
+        val first = debouncer.submit(unnamed)
+        assertEquals(680.0, first.committed!!.price!!, 0.0)
+        assertNull(first.committed!!.productName)
+        assertEquals("price:680", debouncer.committedKey())
+
+        assertNull(debouncer.submit(named).committed)
+        val enriched = debouncer.submit(named)
+        assertEquals("静音保温杯", enriched.committed!!.productName)
+        assertEquals("price:680|name:静音保温杯", debouncer.committedKey())
+
+        // Later misses of the label cannot erase a confirmed trusted name.
+        assertNull(debouncer.submit(unnamed).committed)
+        assertNull(debouncer.submit(unnamed).committed)
+        assertEquals("price:680|name:静音保温杯", debouncer.committedKey())
+    }
 }

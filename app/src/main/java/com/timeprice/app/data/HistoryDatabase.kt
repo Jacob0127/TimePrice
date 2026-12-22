@@ -71,5 +71,11 @@ class HistoryDatabase(context: Context) : SQLiteOpenHelper(context, "timeprice.d
     fun delete(id: Long): Int = writableDatabase.delete("recognition_history", "id = ?", arrayOf(id.toString()))
 
     @Synchronized
+    fun updateProductName(id: Long, productName: String): Int {
+        val values = ContentValues().apply { put("product_name", productName.take(100)) }
+        return writableDatabase.update("recognition_history", values, "id = ?", arrayOf(id.toString()))
+    }
+
+    @Synchronized
     fun clear(): Int = writableDatabase.delete("recognition_history", null, null)
 }

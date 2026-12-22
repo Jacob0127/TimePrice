@@ -22,6 +22,15 @@ class PriceDebouncer {
 
     fun submit(outcome: PriceOutcome): DebounceUpdate {
         val key = keyOf(outcome)
+        if (outcome.type == PriceOutcomeType.PRICE && outcome.productName.isNullOrBlank()) {
+            val committed = committedKey
+            if (committed != null && committed.startsWith(priceKeyOf(outcome) + "|name:")) {
+                // A previously confirmed trusted product name must not be
+                // downgraded by a later OCR pass that merely missed the label.
+                pendingKey = null
+                return DebounceUpdate(pendingConfirmation = false)
+            }
+        }
         if (key == committedKey) {
             pendingKey = null
             return DebounceUpdate(pendingConfirmation = false)
@@ -38,8 +47,15 @@ class PriceDebouncer {
     fun committedKey(): String? = committedKey
 
     companion object {
+        fun priceKeyOf(outcome: PriceOutcome): String =
+            "price:" + BigDecimal.valueOf(outcome.price ?: 0.0).stripTrailingZeros().toPlainString()
+
         fun keyOf(outcome: PriceOutcome): String = when (outcome.type) {
-            PriceOutcomeType.PRICE -> "price:" + BigDecimal.valueOf(outcome.price ?: 0.0).stripTrailingZeros().toPlainString()
+            PriceOutcomeType.PRICE -> {
+                val price = priceKeyOf(outcome)
+                val name = outcome.productName?.trim().orEmpty()
+                if (name.isEmpty()) price else price + "|name:" + name
+            }
             PriceOutcomeType.NO_PRICE -> "no_price"
             PriceOutcomeType.UNCERTAIN -> "uncertain"
         }

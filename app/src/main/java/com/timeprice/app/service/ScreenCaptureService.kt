@@ -40,6 +40,7 @@ import com.timeprice.app.TimePriceApplication
 import com.timeprice.app.data.AppRepository
 import com.timeprice.app.domain.calculator.WorkTimeCalculator
 import com.timeprice.app.domain.history.HistoryWriteGate
+import com.timeprice.app.domain.history.HistoryWriteAction
 import com.timeprice.app.domain.model.DisplayMode
 import com.timeprice.app.domain.model.HistoryRecord
 import com.timeprice.app.domain.model.RecognitionStatus
@@ -81,6 +82,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     private val debouncer = PriceDebouncer()
     private val protectedFrameDetector = ProtectedFrameDetector()
     private val historyWriteGate = HistoryWriteGate()
+    private var activeHistoryRowId: Long? = null
     private val parser = PriceParser
 
     private var notificationManager: NotificationManager? = null
@@ -217,6 +219,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         awaitingConfirmation = true
         pageRevision = 0L
         historyWriteGate.reset()
+        activeHistoryRowId = null
         failureStreak = 0
         nextAllowedAt = 0L
         detector.reset()
@@ -576,16 +579,27 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         updateNotification()
         if (repository.preferences.value.historyEnabled) {
             val now = System.currentTimeMillis()
-            val identity = PriceDebouncer.keyOf(outcome) + "|" + outcome.productName.orEmpty()
-            if (historyWriteGate.shouldRecord(pageRevision, identity)) {
-                val record = HistoryRecord(
-                    productName = outcome.productName ?: "",
-                    price = price,
-                    workMinutes = calculation.roundedMinutes,
-                    sourceApp = withContext(Dispatchers.IO) { SourceAppResolver.resolve(this@ScreenCaptureService, now) },
-                    recognizedAt = now
-                )
-                withContext(Dispatchers.IO) { repository.addHistory(record) }
+            val priceKey = PriceDebouncer.priceKeyOf(outcome)
+            val productName = outcome.productName?.trim().orEmpty()
+            when (historyWriteGate.decide(pageRevision, priceKey, productName)) {
+                HistoryWriteAction.INSERT -> {
+                    val record = HistoryRecord(
+                        productName = productName,
+                        price = price,
+                        workMinutes = calculation.roundedMinutes,
+                        sourceApp = withContext(Dispatchers.IO) { SourceAppResolver.resolve(this@ScreenCaptureService, now) },
+                        recognizedAt = now
+                    )
+                    val insertedId = withContext(Dispatchers.IO) { repository.addHistory(record) }
+                    activeHistoryRowId = insertedId.takeIf { it > 0L }
+                }
+                HistoryWriteAction.UPDATE_NAME -> {
+                    val rowId = activeHistoryRowId
+                    if (rowId != null && productName.isNotEmpty()) {
+                        withContext(Dispatchers.IO) { repository.updateHistoryProductName(rowId, productName) }
+                    }
+                }
+                HistoryWriteAction.IGNORE -> Unit
             }
         }
     }

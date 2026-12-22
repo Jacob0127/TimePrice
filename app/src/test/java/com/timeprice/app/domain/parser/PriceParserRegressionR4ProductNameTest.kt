@@ -95,4 +95,45 @@ class PriceParserRegressionR4ProductNameTest {
         assertEquals(PriceOutcomeType.PRICE, outcome.type)
         assertEquals("静音保温杯", outcome.productName)
     }
+
+    @Test
+    fun mlKitConfusedProductNameLabelStillExtractsCleanValue() {
+        listOf(
+            "商品各祢:静音保温杯",
+            "商品各称：静音保温杯",
+            "商品称:静音保温杯",
+            "商品祢：静音保温杯",
+            "商品各名称:静音保温杯"
+        ).forEach { labelLine ->
+            val outcome = parse(
+                OcrBlock(labelLine, Bounds(433, 148, 804, 187)),
+                price680()
+            )
+            assertEquals(PriceOutcomeType.PRICE, outcome.type)
+            assertEquals("confused label: " + labelLine, "静音保温杯", outcome.productName)
+        }
+    }
+
+    @Test
+    fun mlKitConfusedLabelCanAlsoBeRebuiltAcrossBlocks() {
+        listOf("商品各祢：", "商品各称:", "商品称：").forEach { labelLine ->
+            val outcome = parse(
+                OcrBlock(labelLine, Bounds(433, 148, 595, 187)),
+                OcrBlock("静音保温杯", Bounds(608, 148, 804, 187)),
+                price680()
+            )
+            assertEquals(PriceOutcomeType.PRICE, outcome.type)
+            assertEquals("split confused label: " + labelLine, "静音保温杯", outcome.productName)
+        }
+    }
+
+    @Test
+    fun nonLabelProductPrefixWithColonIsNotMistakenForNameLabel() {
+        val outcome = parse(
+            OcrBlock("商品推荐:静音保温杯", Bounds(433, 148, 804, 187)),
+            price680()
+        )
+        assertEquals(PriceOutcomeType.PRICE, outcome.type)
+        assertNull(outcome.productName)
+    }
 }

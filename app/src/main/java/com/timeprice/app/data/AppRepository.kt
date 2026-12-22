@@ -113,6 +113,12 @@ class AppRepository(context: Context) {
         _history.value = database.all()
     }
 
+    fun updateHistoryProductName(id: Long, productName: String) {
+        if (productName.isBlank()) return
+        database.updateProductName(id, productName)
+        _history.value = database.all()
+    }
+
     fun clearHistory() {
         database.clear()
         _history.value = emptyList()
