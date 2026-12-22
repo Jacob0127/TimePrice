@@ -1,0 +1,45 @@
+TimePrice v0.1.2 R2 — 可追溯性与可复现构建最终记录
+
+1. 最终确定源码
+   source commit: 42613522dde7cbb1046667652d7f763a27b6aca6
+   该提交包含 R2 词形/限定语/ASCII 逗号修复、会员价同级竞争、真实夹具商品名清洗、自身前台屏蔽与 UsageStats 补充保护、全部新增回归测试和 versionCode 3 / versionName 0.1.2。
+   源码历史（均未推送最终包前已包含）：1d63f6c 解析词形/逗号与版本；bdf6efa 自身前台屏蔽/商品名；4261352 会员价冲突最终提交。
+   git archive source-A.zip SHA-256: d6fbfff4dc6461180ebb9284710f74d0d627d7f4d110695d2576429fc969cad5
+   git archive source-B.zip SHA-256: d6fbfff4dc6461180ebb9284710f74d0d627d7f4d110695d2576429fc969cad5
+   两份 ZIP 由同一提交独立导出，仅解压目标路径不同；未包含任何工作区未提交文件、旧 build、.gradle 或 local.properties。
+
+2. 固定工具链与命令
+   OS: Windows 10 amd64
+   JDK: D:\jdk\jdk21 (21.0.9)
+   Android SDK: D:\SDK; compile/target android-36.1/36; build-tools 36.1.0
+   Gradle wrapper: 9.4.1; AGP 9.2.0; Kotlin Compose plugin 2.2.10
+   ANDROID_HOME/ANDROID_SDK_ROOT=D:\SDK; JAVA_HOME=D:\jdk\jdk21
+   每份全新解压目录执行：
+     .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug --offline --no-daemon --console=plain
+   未设置 SOURCE_DATE_EPOCH，未复用工作区输出；两次均 44 actionable tasks: 44 executed。
+
+3. 最终提交的两次独立 clean 构建
+   A: C:\Users\admin38\AppData\Local\Temp\TimePrice-r2-release-isolated\clean-A-4261352
+      BUILD SUCCESSFUL in 58s; 44 tasks executed
+      app-debug.apk size=57055987
+      SHA-256=1ed08305db7e376a6da4b8f292118c2dcae7eb633a50be687cd6e6b37cc7a0ac
+   B: C:\Users\admin38\AppData\Local\Temp\TimePrice-r2-release-isolated\clean-B-4261352
+      BUILD SUCCESSFUL in 1m; 44 tasks executed
+      app-debug.apk size=57055987
+      SHA-256=1ed08305db7e376a6da4b8f292118c2dcae7eb633a50be687cd6e6b37cc7a0ac
+   A/B 不同绝对路径、独立进程，最终 APK 字节级哈希完全一致。完整日志见 R2_CLEAN_BUILD_A.log、R2_CLEAN_BUILD_B.log。
+
+4. 交付物来源
+   artifacts/TimePrice-v0.1.2-debug.apk 直接从最终 clean A 复制，未用工作区增量 app-debug.apk 覆盖。
+   复制后：size=57055987，SHA-256=1ed08305db7e376a6da4b8f292118c2dcae7eb633a50be687cd6e6b37cc7a0ac。
+   apksigner、aapt2 见 R2_APK_VERIFY.txt、R2_APK_BADGING.txt；哈希汇总见 R2_APK_HASH.txt。
+
+5. 对 v0.1.1 差异的调查结论
+   QA 冻结证据：workspace 增量产物 57167227 字节 / 4f8f5ede... 与 9c14561 clean 重建 57039603 字节 / 4f5a4364... 不同；541 个 ZIP 条目中仅 classes5.dex、classes10.dex 内容不同。QA 保存的 baksmali 方法清单长度对这两个 DEX 均一致，类/方法集合相同，差异在 DEX 字节编码/调试信息/增量输出，非源码功能、资源、OCR 模型或签名证书。
+   控制实验早期阶段提交 1d63f6c 在两个不同绝对路径 clean 构建也得到相同哈希（57039603 / f244ae9a...），进一步证明固定环境下路径不是原因。
+   最终源码修正/增强后，4261352 再经 A/B 两份全新隔离 clean 构建，仍得到相同最终哈希 1ed08305...。
+   因此 v0.1.1 差异来自工作区多轮增量构建的非规范输出；clean 构建产物是规范可重复结果。未重打包或篡改二进制。
+   控制措施：v0.1.2 交付只用全新 git archive 目录的 clean 构建；文档记录确定提交/命令/环境，并以两次独立构建核对哈希。后续候选应重复该流程，不直接发布工作区增量输出。
+
+6. 可复现边界
+   字节级一致以同一固定工具链、依赖缓存与同一 debug 签名 keystore 为前提；换机器或重新生成 debug.keystore 会改变签名块，不应期待同一 SHA。跨机器可复现同源码行为与内容，但字节级一致需固定签名密钥与工具链镜像。
