@@ -1,0 +1,6 @@
+65-secure-after8s.png 1280x800 maskedOverlay=(584,80)-(1064,400)
+  mean=0.9690393518518519 variance=66.96229375308106 max=246 brightFraction=0.00318287037037037 edgeFraction=0.0038280329799764428
+  suspicious=true streak=3 stopAfter3=true (first2 stop=false,false)
+66-secure-after20s.png 1280x800 maskedOverlay=(584,80)-(1064,400)
+  mean=0.9690393518518519 variance=66.96229375308106 max=246 brightFraction=0.00318287037037037 edgeFraction=0.0038280329799764428
+  suspicious=true streak=3 stopAfter3=true (first2 stop=false,false)

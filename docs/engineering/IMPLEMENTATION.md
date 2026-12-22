@@ -1,4 +1,70 @@
-# 时价 TIMEPRICE v0.1.2 — R2 修复、自身屏蔽与可复现构建交付（当前权威版本）
+# 时价 TIMEPRICE v0.1.3 — R3 隐私、受保护帧、横屏商品名与历史去重交付（当前权威版本）
+
+> 当前候选为 v0.1.3。v0.1.2、v0.1.1、v0.1.0 的冻结 APK、提交、哈希和文档历史全部保留不覆盖。
+
+## 交付清单
+
+- 候选 APK：artifacts/TimePrice-v0.1.3-debug.apk
+- 版本：versionCode 4 / versionName 0.1.3；包名 com.timeprice.app
+- 大小：57,072,430 字节
+- SHA-256：d5761619a6bcc5a18845f0be5a4d106c4ada5a0ec814d01102eb8c044082465b
+- 最终确定源码提交：3bb79df2c76eb76afea38a0d4414699f0f1e044d（前序4520698为D-204/205/F-009，3bb79df补全D-206；最终构建只用3bb79df的git archive）。
+- 签名：Android Debug RSA 2048，apksigner v2通过，证书SHA-256 a17a5fbcd68fd9495ff1976c90890126d4d41fd9835d0023bd67fd4365327285。
+- 冻结v0.1.2：57,055,987字节 / 1ed08305db7e376a6da4b8f292118c2dcae7eb633a50be687cd6e6b37cc7a0ac；v0.1.1：57,167,227 / 4f8f5ede…b768b；v0.1.0：57,023,187 / 3cd63e0c…a05c。全部未覆盖。
+
+## R3 修复映射
+
+### BUG-D-204（P1）FLAG_SECURE/近全黑受保护页面未停止
+
+- 新增 recognition/ProtectedFrameDetector.kt：对已授权投影帧（先遮掉自身卡片与顶部状态栏）采样48×72亮度，计算均值、方差、最大亮度、明亮像素比例、邻接边缘比例。
+- 可疑近全黑条件：meanLuma≤6.0、brightFraction≤0.02、edgeFraction≤0.03。允许稀疏状态栏图标；正常浅色空白页mean≈248不触发，正常深色UI有足够均值/文本边缘不触发。
+- 单次可疑不停止：服务清旧价并显示“画面信息不足，正在确认页面是否可识别”，跳过OCR；信息恢复则连续计数清零。必须连续3次采样可疑才确认，默认约4.5秒，避免暗色过渡帧误判。
+- 第3次确认：capturePaused=true，清lastPrice/activePrice/activeProduct/activeWorkMinutes，重置detector/debouncer/protected计数，调用releaseCapture(stopProjection=true)释放MediaProjection/VirtualDisplay/ImageReader并注销回调，不再OCR/提交/写历史。状态ERROR、foregroundAlive=true；保留前台警示服务与通知但无投影。
+- 卡片显示“当前页面不允许截屏，已停止识别 / 检测到受保护画面，未读取任何内容 / 请切换到正常购物页面后重新开启”；通知标题“时价已停止识别”、正文原因、仅停止动作。正常页面切换不会自动恢复；用户回应用显式点“重新开启识别”并重新走系统同意才创建新会话。通知/服务页停止可完全释放警示服务。
+- 不对FLAG_SECURE做绕过或读取尝试。真实QA截图65/66遮罩卡片后检测统计：mean=0.9690、variance=66.96、max=246、brightFraction=0.00318、edgeFraction=0.00383；第1/2次shouldStop=false，第3次true。证据 R3_SECURE_SCREENSHOT_ANALYSIS.txt、ProtectedFrameDetectorTest。
+
+### BUG-D-205（P1）锁屏/灭屏仍显示卡片并运行识别
+
+- 服务动态注册ACTION_SCREEN_OFF/ACTION_SCREEN_ON/ACTION_USER_PRESENT，使用ContextCompat.RECEIVER_NOT_EXPORTED，onDestroy注销。
+- 新增纯状态LockStateTracker：SCREEN_OFF立即interactive=false,locked=true；SCREEN_ON只恢复interactive，仍保守保持locked直到USER_PRESENT或系统探针；updateFromSystem用于PowerManager.isInteractive与KeyguardManager.isDeviceLocked/isKeyguardLocked。帧循环每250ms防御性查询；暂停/恢复/隐藏/显示等动作也先核对锁屏，不能借通知动作绕过。
+- 锁屏/灭屏立即：deviceLockedBlocked=true，清lastPrice/active数据、重置变化/去抖/受保护帧计数，overlay.detach完全移出锁屏，保存先前状态/消息/卡片是否可见；不处理OCR、不复制识别、不写历史。前台服务和MediaProjection可保留但帧循环只close帧并定期探针；若系统onStop则走既有释放。
+- 运行中锁屏：状态暂置PAUSED，通知标题“时价已暂停 · 屏幕已锁定”，正文“屏幕已锁定 · 识别已暂停，悬浮卡片已隐藏”，仅停止动作。解锁且会话仍有效：自动恢复RUNNING、重置去抖并重新确认，卡片回原位置（WindowManager params位置保留），不沿用旧价；若自身应用前台仍进入自身屏蔽，若原先隐藏则保持隐藏。
+- 手动暂停前锁屏：解锁后仍PAUSED并显示暂停卡，不自动扫描。受保护ERROR前锁屏：解锁后仍ERROR警示，不自动重启投影。锁屏期间用户停止：正常释放服务/卡片/通知。
+- 纯状态回归：LockStateTrackerTest 2项，覆盖灭屏、仅亮屏、用户呈现、系统探针；服务路径由编译/静态与待独立设备回归确认。
+
+### BUG-D-206（P2）稳定页面历史每约18秒重复新增
+
+- 根因1：v0.1.2在Luma指纹之后才遮罩悬浮卡，卡片“识别中→结果”改变采样图触发页面变化循环。R3将遮罩提前到指纹与受保护检测之前；maskOverlay同时黑掉顶部4.5%状态栏区域（时间、电量、通知图标不属于商品），避免状态栏分钟变化重置检测；OCR也不再读取该条带。
+- 根因2：旧去重只比较15秒，小于约18秒重确认周期。删除时间窗；新增domain/history/HistoryWriteGate.kt，以(pageRevision, 确认价格+商品名identity)门控：同一页面代际且同键无限期只记一次；确认价格或商品名改变时允许新记录。
+- LumaChangeDetector新增observeDetailed：返回meanDifference/changedFraction；小范围单点/数字变化仍是CHANGED用于重新确认，但majorPageChange需mean≥3.0或changedFraction≥0.18。只有大范围布局变化才推进pageRevision，因此不同商品同价/无商品名可在真实换页后各记一次，稳定页面的局部动画不刷历史。
+- 离开时价自身回到外部页面、手动暂停后显式继续视为新确认会话并推进代际；自动锁屏解锁不推进，同页不重复。授权/撤销UsageStats只改变后续记录source，不会单独解除历史门控。
+- 纯回归：HistoryWriteGateTest 4项（无限重复抑制、同页价格/商品变化、真实新页同价空名称、reset新会话）；LumaChangeDetectorTest新增2项major/minor分类。真实静止页DB增长需设备回归，工程师不冒充已实测。
+
+### BUG-F-009（P2）横屏1280×800显式商品名漏关联
+
+- findProductName纵向半径由max(160,height*.16)改为maxOf(160,height*.16,width*.18)：竖屏1080×2400仍384px，横屏1280×800为230px，覆盖真实约212px间距。
+- 增加横向邻接约束max(120,width*.22)，避免跨列误抓；继续显式“商品名称/商品名/品名”优先、标签/UI/时长/货币噪声过滤与无障碍合理头部区域。
+- 真实QA R3探针8/8：1280×800的41/45 PRICE680且productName静音保温杯，48 UNCERTAIN；会员专享价168带显式名称返回168+静音保温杯；原价+到手价规则保持。证据 R3_FIXTURE_PROBE_OUTPUT.txt。
+
+## R3 验证结果
+
+- 最终clean A/B：各67项JUnit、0失败、0跳过。分解：SettingsValidator5、WorkTimeCalculator7、HistoryWriteGate4、PriceDebouncer4、PriceParserRegressionR1 7、PriceParserRegressionR2 16、PriceParser11、LockStateTracker2、LumaChangeDetector5、OwnAppVisibility1、ProtectedFrameDetector5。证据 R3_JUNIT_SUMMARY.txt。
+- 用最终clean A编译类复跑独立QA源（未改QA文件）：R3FixtureProbe pass=8 fail=0；RegressionProbeR2 pass=80 fail=0；FunctionalHarness pass=44 fail=0；AdversarialProbe无FAIL。证据 R3_FIXTURE_PROBE_OUTPUT.txt、R3_REGRESSION_PROBE_OUTPUT.txt、R3_FUNCTIONAL_HARNESS_OUTPUT.txt、R3_ADVERSARIAL_OUTPUT.txt。
+- 真实QA受保护截图检测证据 R3_SECURE_SCREENSHOT_ANALYSIS.txt；合成阈值/反例见 ProtectedFrameDetectorTest。
+- 两次隔离clean：提交3bb79df的git archive导出到两个不同路径；固定JDK21/SDK36.1/Gradle9.4.1/同一debug keystore，离线无守护进程。A成功1m10s、B成功1m13s，各44任务；均57072430字节 / d5761619a6bcc5a18845f0be5a4d106c4ada5a0ec814d01102eb8c044082465b。交付APK直接复制A。证据 R3_CLEAN_BUILD_A/B.log、R3_REPRODUCIBILITY.txt、R3_APK_HASH/VERIFY/BADGING。
+- apksigner v2验证通过；versionCode4/0.1.3；权限仍为悬浮窗、前台服务、媒体投影前台服务、通知、使用情况访问与AndroidX内部权限，无INTERNET/ACCESS_NETWORK_STATE。
+
+## R3 验证边界与新增风险
+
+- 按分工工程师完成JUnit/独立夹具/真实截图检测/静态/两次clean构建，未在最终v0.1.3上做手动真机长测。D-204/205的锁屏广播、MediaProjection停止/释放、卡片detach与重连、ERROR警示卡及D-206实际历史行数需独立设备测试回归；不能以单元测试代替真机PASS。
+- ProtectedFrameDetector阈值针对“遮罩后近全黑低信息量”；正常深色/浅色页有单测反例，但极端纯黑无内容普通页面可能与受保护页不可区分，设计选择连续3次后保守停止并提示，避免绕过或误报价格。
+- 不同OEM对动态非导出系统广播、KeyguardManager行为、锁屏时MediaProjection是否自动onStop可能有差异；帧循环250ms系统探针是广播的防御补充，系统onStop仍优先释放。
+- 历史去重major阈值对极大面积动画/整屏轮播可能视为换页；这是保守的页面代际策略。真实页面应实测不同商品同价、返回列表、状态栏分钟变化、手动暂停/锁屏解锁等路径。
+- v0.1.2真实设备确认的自身前台屏蔽、会员价UNCERTAIN、来源授权/撤销/历史增删继续保留；R3修改只针对上述新缺陷，未删除既有断言。
+
+---
+
+# （历史交付）时价 TIMEPRICE v0.1.2 — R2 修复、自身屏蔽与可复现构建交付
 
 > 当前候选为 v0.1.2。v0.1.1 与 v0.1.0 的 APK、哈希、提交和记录均保留不覆盖；下方 v0.1.1/R1 与 v0.1.0 记录作为历史交付证据。
 

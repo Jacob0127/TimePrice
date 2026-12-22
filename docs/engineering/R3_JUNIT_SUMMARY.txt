@@ -1,0 +1,12 @@
+com.timeprice.app.domain.calculator.SettingsValidatorTest tests=5 failures=0 skipped=0
+com.timeprice.app.domain.calculator.WorkTimeCalculatorTest tests=7 failures=0 skipped=0
+com.timeprice.app.domain.history.HistoryWriteGateTest tests=4 failures=0 skipped=0
+com.timeprice.app.domain.parser.PriceDebouncerTest tests=4 failures=0 skipped=0
+com.timeprice.app.domain.parser.PriceParserRegressionR1Test tests=7 failures=0 skipped=0
+com.timeprice.app.domain.parser.PriceParserRegressionR2Test tests=16 failures=0 skipped=0
+com.timeprice.app.domain.parser.PriceParserTest tests=11 failures=0 skipped=0
+com.timeprice.app.recognition.LockStateTrackerTest tests=2 failures=0 skipped=0
+com.timeprice.app.recognition.LumaChangeDetectorTest tests=5 failures=0 skipped=0
+com.timeprice.app.recognition.OwnAppVisibilityTest tests=1 failures=0 skipped=0
+com.timeprice.app.recognition.ProtectedFrameDetectorTest tests=5 failures=0 skipped=0
+TOTAL tests=67
