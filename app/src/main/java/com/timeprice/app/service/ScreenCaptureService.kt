@@ -39,6 +39,7 @@ import com.timeprice.app.R
 import com.timeprice.app.TimePriceApplication
 import com.timeprice.app.data.AppRepository
 import com.timeprice.app.domain.calculator.WorkTimeCalculator
+import com.timeprice.app.domain.history.HistoryWriteGate
 import com.timeprice.app.domain.model.DisplayMode
 import com.timeprice.app.domain.model.HistoryRecord
 import com.timeprice.app.domain.model.RecognitionStatus
@@ -79,6 +80,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     private val detector = LumaChangeDetector()
     private val debouncer = PriceDebouncer()
     private val protectedFrameDetector = ProtectedFrameDetector()
+    private val historyWriteGate = HistoryWriteGate()
     private val parser = PriceParser
 
     private var notificationManager: NotificationManager? = null
@@ -96,13 +98,11 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     private lateinit var lockStateTracker: LockStateTracker
     @Volatile private var captureGeneration = 0
     @Volatile private var awaitingConfirmation = true
-    @Volatile private var currentPageRecorded = false
+    @Volatile private var pageRevision = 0L
     @Volatile private var lastPrice: Double? = null
     @Volatile private var lastCaptureAt = 0L
     @Volatile private var nextAllowedAt = 0L
     @Volatile private var failureStreak = 0
-    private var lastHistoryAt = 0L
-    private var lastHistoryKey: String? = null
 
     private var mediaProjection: MediaProjection? = null
     private var projectionCallback: MediaProjection.Callback? = null
@@ -215,7 +215,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         lockPreviousMessage = null
         lastPrice = null
         awaitingConfirmation = true
-        currentPageRecorded = false
+        pageRevision = 0L
+        historyWriteGate.reset()
         failureStreak = 0
         nextAllowedAt = 0L
         detector.reset()
@@ -445,14 +446,17 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                 withContext(Dispatchers.Main.immediate) { handleSuspiciousBlackFrame(generation) }
                 return
             }
-            val change = detector.observe(samples)
+            val changeDetails = detector.observeDetailed(samples)
+            val change = changeDetails.change
+            if (change == ScreenChange.CHANGED && changeDetails.majorPageChange) {
+                pageRevision += 1
+            }
             val mustConfirm = awaitingConfirmation
             if (change == ScreenChange.SAME && !mustConfirm) return
 
             if (change == ScreenChange.CHANGED || change == ScreenChange.FIRST) {
                 debouncer.reset()
                 awaitingConfirmation = true
-                currentPageRecorded = false
                 withContext(Dispatchers.Main.immediate) {
                     if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked && !deviceLockedBlocked &&
                         repository.recognition.value.status == RecognitionStatus.RUNNING
@@ -550,7 +554,6 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
                     overlayAttached = overlay.isAttached
                 )
             }
-            currentPageRecorded = true
             updateNotification()
             return
         }
@@ -571,13 +574,10 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
             )
         }
         updateNotification()
-        if (!currentPageRecorded && repository.preferences.value.historyEnabled) {
-            currentPageRecorded = true
+        if (repository.preferences.value.historyEnabled) {
             val now = System.currentTimeMillis()
-            val key = PriceDebouncer.keyOf(outcome) + "|" + outcome.productName.orEmpty()
-            if (key != lastHistoryKey || now - lastHistoryAt > DUPLICATE_HISTORY_WINDOW_MS) {
-                lastHistoryKey = key
-                lastHistoryAt = now
+            val identity = PriceDebouncer.keyOf(outcome) + "|" + outcome.productName.orEmpty()
+            if (historyWriteGate.shouldRecord(pageRevision, identity)) {
                 val record = HistoryRecord(
                     productName = outcome.productName ?: "",
                     price = price,
@@ -591,23 +591,29 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
     }
 
     private fun maskOverlay(bitmap: Bitmap, bounds: Bounds?) {
-        if (bounds == null) return
-        val screen = screenSize()
-        val scaleX = bitmap.width.toFloat() / max(1, screen.x)
-        val scaleY = bitmap.height.toFloat() / max(1, screen.y)
-        val left = (bounds.left - 4) * scaleX
-        val top = (bounds.top - 4) * scaleY
-        val right = (bounds.right + 4) * scaleX
-        val bottom = (bounds.bottom + 4) * scaleY
         val canvas = Canvas(bitmap)
         val paint = Paint().apply {
             color = Color.BLACK
             style = Paint.Style.FILL
         }
-        canvas.drawRect(
-            RectF(max(0f, left), max(0f, top), min(bitmap.width.toFloat(), right), min(bitmap.height.toFloat(), bottom)),
-            paint
-        )
+        // Clock, battery and notification icons are not product content. Remove
+        // the top system strip before both fingerprints and OCR so time ticks
+        // cannot reset debounce/history generation.
+        val statusHeight = max(1f, bitmap.height * STATUS_BAR_MASK_FRACTION)
+        canvas.drawRect(0f, 0f, bitmap.width.toFloat(), statusHeight, paint)
+        if (bounds != null) {
+            val screen = screenSize()
+            val scaleX = bitmap.width.toFloat() / max(1, screen.x)
+            val scaleY = bitmap.height.toFloat() / max(1, screen.y)
+            val left = (bounds.left - 4) * scaleX
+            val top = (bounds.top - 4) * scaleY
+            val right = (bounds.right + 4) * scaleX
+            val bottom = (bounds.bottom + 4) * scaleY
+            canvas.drawRect(
+                RectF(max(0f, left), max(0f, top), min(bitmap.width.toFloat(), right), min(bitmap.height.toFloat(), bottom)),
+                paint
+            )
+        }
     }
 
     private fun queryDeviceLockState(): DeviceLockState {
@@ -643,7 +649,6 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         lockPreviousMessage = current.message
         overlayWasVisibleBeforeLock = overlay.isAttached && !overlayHidden
         awaitingConfirmation = true
-        currentPageRecorded = false
         lastPrice = null
         failureStreak = 0
         nextAllowedAt = 0L
@@ -702,7 +707,6 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         if (previous == RecognitionStatus.RUNNING) {
             capturePaused = false
             awaitingConfirmation = true
-            currentPageRecorded = false
             lastPrice = null
             failureStreak = 0
             nextAllowedAt = 0L
@@ -775,7 +779,6 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         if (repository.recognition.value.status != RecognitionStatus.RUNNING) return
         capturePaused = true
         awaitingConfirmation = true
-        currentPageRecorded = true
         lastPrice = null
         failureStreak = 0
         nextAllowedAt = 0L
@@ -811,7 +814,6 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         ownForegroundBlocked = true
         lastGuardCheckAt = SystemClock.elapsedRealtime()
         awaitingConfirmation = true
-        currentPageRecorded = false
         lastPrice = null
         failureStreak = 0
         nextAllowedAt = 0L
@@ -840,7 +842,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
             repository.recognition.value.status != RecognitionStatus.RUNNING
         ) return
         awaitingConfirmation = true
-        currentPageRecorded = false
+        pageRevision += 1
         lastPrice = null
         failureStreak = 0
         nextAllowedAt = 0L
@@ -895,6 +897,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         nextAllowedAt = 0L
         lastCaptureAt = 0L
         lastPrice = null
+        pageRevision += 1
         if (overlayHidden) {
             repository.updateRecognition {
                 it.copy(
@@ -1264,9 +1267,9 @@ class ScreenCaptureService : Service(), OverlayController.Listener {
         private const val CHANNEL_ID = "timeprice_recognition"
         private const val NOTIFICATION_ID = 2101
         private const val MAX_OCR_EDGE = 1600
-        private const val DUPLICATE_HISTORY_WINDOW_MS = 15_000L
         private const val GUARD_RECHECK_MS = 500L
         private const val LOCK_PROBE_MS = 250L
+        private const val STATUS_BAR_MASK_FRACTION = 0.045f
         const val ACTION_START = "com.timeprice.app.action.START_RECOGNITION"
         const val ACTION_PAUSE = "com.timeprice.app.action.PAUSE_RECOGNITION"
         const val ACTION_RESUME = "com.timeprice.app.action.RESUME_RECOGNITION"

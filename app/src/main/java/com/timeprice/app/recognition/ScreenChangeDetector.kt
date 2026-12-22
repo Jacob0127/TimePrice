@@ -5,6 +5,22 @@ import kotlin.math.abs
 
 enum class ScreenChange { FIRST, CHANGED, SAME }
 
+data class ScreenChangeDetails(
+    val change: ScreenChange,
+    val meanDifference: Double,
+    val changedFraction: Double
+) {
+    /** Large layout/content transition, as opposed to a tiny clock/digit tweak. */
+    val majorPageChange: Boolean
+        get() = change == ScreenChange.CHANGED &&
+            (meanDifference >= MAJOR_MEAN_DIFFERENCE || changedFraction >= MAJOR_CHANGED_FRACTION)
+
+    companion object {
+        const val MAJOR_MEAN_DIFFERENCE = 3.0
+        const val MAJOR_CHANGED_FRACTION = 0.18
+    }
+}
+
 /**
  * Compares a tiny luminance grid. The threshold is intentionally sensitive to a
  * changed digit; unrelated clocks can trigger at most a cheap OCR retry.
@@ -20,24 +36,36 @@ class LumaChangeDetector(
     }
 
     fun observe(samples: IntArray): ScreenChange {
+        return observeDetailed(samples).change
+    }
+
+    fun observeDetailed(samples: IntArray): ScreenChangeDetails {
         require(samples.size == gridWidth * gridHeight)
         val old = previous
         previous = samples.copyOf()
-        if (old == null) return ScreenChange.FIRST
+        if (old == null) return ScreenChangeDetails(ScreenChange.FIRST, 0.0, 0.0)
         var sum = 0L
         var max = 0
+        var changedCells = 0
         for (i in samples.indices) {
             val difference = abs(samples[i] - old[i])
             sum += difference
             if (difference > max) max = difference
+            if (difference >= MAJOR_CELL_DELTA) changedCells += 1
         }
         val mean = sum.toDouble() / samples.size
-        return if (mean >= 0.02 && max >= 32) ScreenChange.CHANGED else ScreenChange.SAME
+        val change = if (mean >= 0.02 && max >= 32) ScreenChange.CHANGED else ScreenChange.SAME
+        return ScreenChangeDetails(
+            change = change,
+            meanDifference = mean,
+            changedFraction = changedCells.toDouble() / samples.size
+        )
     }
 
     companion object {
         const val WIDTH = 48
         const val HEIGHT = 72
+        private const val MAJOR_CELL_DELTA = 16
 
         fun sample(bitmap: Bitmap): IntArray {
             val result = IntArray(WIDTH * HEIGHT)
