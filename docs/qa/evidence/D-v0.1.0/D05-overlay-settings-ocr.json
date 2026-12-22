@@ -1,0 +1,47 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.1.0\\D05-overlay-settings.png",
+    "rows": [
+      {
+        "text": "16:05@",
+        "score": 0.9049,
+        "left": 22,
+        "top": 3,
+        "right": 115,
+        "bottom": 33,
+        "cx": 68,
+        "cy": 18
+      },
+      {
+        "text": "显示在其他应用的上层",
+        "score": 0.9994,
+        "left": 91,
+        "top": 56,
+        "right": 380,
+        "bottom": 86,
+        "cx": 236,
+        "cy": 71
+      },
+      {
+        "text": "无法使用此功能",
+        "score": 0.9995,
+        "left": 285,
+        "top": 643,
+        "right": 516,
+        "bottom": 678,
+        "cx": 400,
+        "cy": 660
+      },
+      {
+        "text": "由于此功能会导致您的手机速度变慢，因此系统已将其关闭",
+        "score": 0.9984,
+        "left": 128,
+        "top": 688,
+        "right": 672,
+        "bottom": 711,
+        "cx": 400,
+        "cy": 700
+      }
+    ]
+  }
+]

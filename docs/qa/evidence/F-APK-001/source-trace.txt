@@ -1,0 +1,7 @@
+--- production source baseline ---
+0b05f1e74160eb952b171518207d5c7268fa0743
+773fd845d50fbcf34d0f3bd6e2d496bf2df16c19
+--- diff source/build config baseline..HEAD ---
+--- tracked candidate metadata ---
+773fd845d50fbcf34d0f3bd6e2d496bf2df16c19 docs: record TimePrice v0.1.0 candidate commit
+0b05f1e74160eb952b171518207d5c7268fa0743 feat: deliver TimePrice v0.1.0 Android candidate

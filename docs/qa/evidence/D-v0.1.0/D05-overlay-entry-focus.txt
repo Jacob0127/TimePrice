@@ -1,0 +1,2 @@
+  mCurrentFocus=Window{96b0b73 u0 com.android.settings/com.android.settings.Settings$OverlaySettingsActivity}, [type=1, isChildWindow=false]-[Surface(name=VRI-*Title#393)/@0x22a75eb]
+  mFocusedApp=ActivityRecord{57214951 u0 com.android.settings/.Settings$OverlaySettingsActivity t12 d0}

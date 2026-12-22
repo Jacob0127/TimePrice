@@ -1,0 +1,8 @@
+app/src/main\AndroidManifest.xml:2:<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+app/src/main\AndroidManifest.xml:3:    xmlns:tools="http://schemas.android.com/tools">
+app/src/main\AndroidManifest.xml:10:    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+app/src/main\AndroidManifest.xml:11:    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+app/src/main\res\drawable\ic_stat_timeprice.xml:2:<vector xmlns:android="http://schemas.android.com/apk/res/android"
+app/src/main\res\drawable\ic_launcher_foreground.xml:2:<vector xmlns:android="http://schemas.android.com/apk/res/android"
+app/src/main\res\mipmap-anydpi-v26\ic_launcher.xml:2:<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+app/src/main\java\com\timeprice\app\data\AppRepository.kt:17: * are persisted locally; screenshots and OCR input are never passed to this class.

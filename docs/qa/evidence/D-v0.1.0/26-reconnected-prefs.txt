@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="work_schedule">double_weekend</string>
+    <string name="monthly_salary">12000.0</string>
+    <string name="monthly_days">22.0</string>
+    <string name="hourly_rate">68.18181818181819</string>
+    <string name="calc_mode">monthly</string>
+    <boolean name="onboarding_complete" value="true" />
+    <string name="daily_hours">8.0</string>
+</map>

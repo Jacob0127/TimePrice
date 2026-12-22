@@ -1,0 +1,7 @@
+comtek_premium
+rk_pad_premium
+17
+37
+comtek/CMF/rk_pad_premium:17/CP2A.260605.016/20261222:userdebug/release-keys
+Physical size: 1200x1920
+Physical density: 410

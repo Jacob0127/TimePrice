@@ -1,0 +1,7 @@
+No operations.
+Default mode: default
+    <boolean name="auto_recognition" value="true" />
+    <string name="recognition_status">WAITING_PERMISSION</string>
+    <string name="recognition_message">尚未授予悬浮窗权限，没有开始捕获屏幕</string>
+    <boolean name="notification_asked" value="false" />
+    <boolean name="overlay_attached" value="false" />

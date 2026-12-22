@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.timeprice.app/.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: com.timeprice.app/.MainActivity
+TotalTime: 884
+WaitTime: 888
+Complete

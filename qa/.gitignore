@@ -1,0 +1,5 @@
+.ocr-venv/
+ocr-install.log
+__pycache__/
+*.pyc
+

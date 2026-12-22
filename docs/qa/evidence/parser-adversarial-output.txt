@@ -1,0 +1,21 @@
+# Independent parser adversarial probe (frozen compiled classes)
+valid-price-with-negative-suffix	到手价¥680 运费¥12	=>	NO_PRICE	price=null	score=0	raw=
+valid-price-with-negative-suffix	¥680 已售1000+	=>	NO_PRICE	price=null	score=0	raw=
+valid-price-with-negative-suffix	¥680 优惠券¥50	=>	NO_PRICE	price=null	score=0	raw=
+valid-price-with-negative-suffix	¥680 领券	=>	NO_PRICE	price=null	score=0	raw=
+valid-price-with-negative-suffix	¥680 满300减50	=>	NO_PRICE	price=null	score=0	raw=
+valid-price-with-negative-suffix	¥680 包邮	=>	PRICE	price=680.0	score=55	raw=¥680
+same-page-separate-blocks	到手价¥680 / 运费¥12	=>	PRICE	price=680.0	score=80	raw=¥680
+discount-not-price	-¥50	=>	PRICE	price=50.0	score=55	raw=¥50
+discount-not-price	-￥50	=>	PRICE	price=50.0	score=55	raw=￥50
+discount-not-price	优惠 -¥50	=>	PRICE	price=50.0	score=55	raw=¥50
+discount-not-price	-680元	=>	PRICE	price=680.0	score=55	raw=680元
+discount-not-price	省680元	=>	PRICE	price=680.0	score=55	raw=680元
+discount-not-price	优惠680元	=>	PRICE	price=680.0	score=55	raw=680元
+discount-not-price	立减680元	=>	NO_PRICE	price=null	score=0	raw=
+numeric-token-boundary	¥12.345	=>	PRICE	price=12.34	score=55	raw=¥12.34
+numeric-token-boundary	¥12.999	=>	PRICE	price=12.99	score=55	raw=¥12.99
+numeric-token-boundary	¥1,23	=>	PRICE	price=1.0	score=55	raw=¥1
+numeric-token-boundary	¥680.000	=>	PRICE	price=680.0	score=55	raw=¥680.00
+main-call-and-clipped-higher	¥680	=>	UNCERTAIN	price=null	score=55	raw=¥680 / ¥699
+last-year-statusbar	时间 2026:12 电量 88%	=>	NO_PRICE	price=null	score=0	raw=

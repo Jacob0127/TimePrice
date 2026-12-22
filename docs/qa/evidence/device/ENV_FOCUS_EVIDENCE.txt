@@ -1,0 +1,6 @@
+serial=J30Z30CQ611150000077 local_time=2026-12-22T16:46:38.3273772+08:00
+Tue Dec 22 16:14:46 CST 2026
+comtek_premium
+      topResumedActivity=ActivityRecord{253403431 u0 com.rokol.business.pad/.ui.main.MainActivity t16 d0}
+  ResumedActivity: ActivityRecord{253403431 u0 com.rokol.business.pad/.ui.main.MainActivity t16 d0}
+7310

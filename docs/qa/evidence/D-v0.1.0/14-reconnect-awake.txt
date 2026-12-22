@@ -1,0 +1,2 @@
+  mWakefulness=Awake
+  mCurrentFocus=Window{5f3abb6 u0 com.android.settings/com.android.settings.Settings}, [type=1, isChildWindow=false]-[Surface(name=VRI-*Title#486)/@0xad01836]

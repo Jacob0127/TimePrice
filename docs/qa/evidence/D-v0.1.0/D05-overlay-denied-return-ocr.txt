@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "D:\ideaCode\TimePrice\qa\device\ocr_image.py", line 55, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "D:\ideaCode\TimePrice\qa\device\ocr_image.py", line 23, in main
+    with Image.open(image_path) as original:
+         ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ideaCode\TimePrice\qa\.ocr-venv\Lib\site-packages\PIL\Image.py", line 3730, in open
+    raise UnidentifiedImageError(msg)
+PIL.UnidentifiedImageError: cannot identify image file 'docs\\qa\\evidence\\D-v0.1.0\\D05-overlay-denied-return.png'

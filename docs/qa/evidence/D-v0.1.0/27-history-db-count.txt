@@ -1,0 +1,10 @@
+{
+  "tables": [
+    "android_metadata",
+    "recognition_history"
+  ],
+  "row_counts": {
+    "android_metadata": 1,
+    "recognition_history": 0
+  }
+}

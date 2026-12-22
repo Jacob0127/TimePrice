@@ -1,0 +1,3 @@
+
+    <boolean name="history_enabled" value="false" />
+

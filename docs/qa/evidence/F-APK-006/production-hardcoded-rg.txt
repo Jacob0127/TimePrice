@@ -1,0 +1,1 @@
+# rg returned no matches for candidate fake/demo/hardcoded-price patterns in app/src/main

@@ -1,0 +1,16 @@
+Tue Dec 22 15:47:48 CST 2026
+M3
+17
+37
+coolpad/M3/M3:17/M3.261222.0S.AL/20261221:userdebug/release-keys
+Physical size: 800x1280
+Physical density: 275
+Override density: 240
+  mWakefulness=Dozing
+  mHoldingWakeLockSuspendBlocker=false
+  mHoldingDisplaySuspendBlocker=false
+mWakefulness=3
+  mCurrentFocus=Window{a8c4ac6 u0 NotificationShade}, [type=2040, isChildWindow=false]-[Surface(name=VRI-*Title#77)/@0x32937de]
+  mFocusedApp=ActivityRecord{95394092 u0 com.timeprice.app/.MainActivity t10 d0}
+    mKeyguardOccluded=false mPendingKeyguardOccluded=false
+      showing=true

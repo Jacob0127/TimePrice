@@ -1,0 +1,8 @@
+D:\ideaCode\TimePrice\docs\qa\verification\FunctionalHarness.java:200: ����: �����ݵ�����: int�޷�ת��ΪDouble
+            UserSettings old=user(12000,8,22,12000/(22*8),CalculationMode.MONTHLY);
+                                  ^
+D:\ideaCode\TimePrice\docs\qa\verification\FunctionalHarness.java:201: ����: �����ݵ�����: int�޷�ת��ΪDouble
+            UserSettings changed=user(20000,8,22,20000/(22*8),CalculationMode.MONTHLY);
+                                      ^
+ע: ĳЩ��Ϣ�Ѿ�����; ��ʹ�� -Xdiags:verbose ���±����Ի���������
+2 ������

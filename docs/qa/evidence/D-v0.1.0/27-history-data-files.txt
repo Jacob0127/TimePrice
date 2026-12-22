@@ -1,0 +1,4 @@
+./shared_prefs/timeprice_preferences.xml 428
+./databases/timeprice.db 20480
+./databases/timeprice.db-journal 0
+./files/profileInstalled 24

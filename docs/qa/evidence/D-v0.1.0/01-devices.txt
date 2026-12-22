@@ -1,0 +1,4 @@
+List of devices attached
+J30Z30CQ611150000077   device product:CMF model:comtek_premium device:rk_pad_premium transport_id:410
+J866Z20CQ61128000087   device product:M3 model:M3 device:M3 transport_id:409
+
