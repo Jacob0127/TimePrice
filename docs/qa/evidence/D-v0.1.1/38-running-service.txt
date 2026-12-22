@@ -1,0 +1,2 @@
+  * ServiceRecord{bae8f11 u0 com.timeprice.app/.service.ScreenCaptureService c:com.timeprice.app}
+    isForeground=true foregroundId=2101 types=0x00000020 foregroundNoti=Notification(channel=timeprice_recognition shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=service actions=3 vis=PRIVATE)

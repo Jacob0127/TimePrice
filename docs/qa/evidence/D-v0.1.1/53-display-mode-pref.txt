@@ -1,0 +1,4 @@
+    <string name="display_mode">work_time</string>
+    <string name="active_price"></string>
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">正在确认价格，请保持页面稳定</string>

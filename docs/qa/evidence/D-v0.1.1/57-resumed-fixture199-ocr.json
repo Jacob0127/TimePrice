@@ -1,0 +1,307 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.1.1\\57-resumed-fixture199.png",
+    "rows": [
+      {
+        "text": "17:39",
+        "score": 0.9891,
+        "left": 20,
+        "top": 2,
+        "right": 78,
+        "bottom": 26,
+        "cx": 49,
+        "cy": 14
+      },
+      {
+        "text": "18:13",
+        "score": 0.9971,
+        "left": 89,
+        "top": 4,
+        "right": 167,
+        "bottom": 28,
+        "cx": 128,
+        "cy": 16
+      },
+      {
+        "text": "644",
+        "score": 0.8637,
+        "left": 1211,
+        "top": 7,
+        "right": 1250,
+        "bottom": 25,
+        "cx": 1230,
+        "cy": 16
+      },
+      {
+        "text": "时价",
+        "score": 0.9999,
+        "left": 20,
+        "top": 26,
+        "right": 72,
+        "bottom": 56,
+        "cx": 46,
+        "cy": 41
+      },
+      {
+        "text": "拖动",
+        "score": 0.9999,
+        "left": 296,
+        "top": 29,
+        "right": 348,
+        "bottom": 51,
+        "cx": 322,
+        "cy": 40
+      },
+      {
+        "text": "TIMEPRICE",
+        "score": 0.9947,
+        "left": 74,
+        "top": 30,
+        "right": 150,
+        "bottom": 50,
+        "cx": 112,
+        "cy": 40
+      },
+      {
+        "text": "收起",
+        "score": 0.9997,
+        "left": 358,
+        "top": 30,
+        "right": 401,
+        "bottom": 52,
+        "cx": 380,
+        "cy": 41
+      },
+      {
+        "text": "TIMEPRICE·QA FIXTURE",
+        "score": 0.9729,
+        "left": 430,
+        "top": 58,
+        "right": 671,
+        "bottom": 81,
+        "cx": 550,
+        "cy": 70
+      },
+      {
+        "text": "相当于",
+        "score": 0.9983,
+        "left": 19,
+        "top": 72,
+        "right": 72,
+        "bottom": 97,
+        "cx": 46,
+        "cy": 84
+      },
+      {
+        "text": "场景E·动态变化",
+        "score": 0.9929,
+        "left": 430,
+        "top": 90,
+        "right": 625,
+        "bottom": 120,
+        "cx": 528,
+        "cy": 105
+      },
+      {
+        "text": "约0.36个工作日",
+        "score": 0.9982,
+        "left": 20,
+        "top": 101,
+        "right": 284,
+        "bottom": 144,
+        "cx": 152,
+        "cy": 122
+      },
+      {
+        "text": "商品名称：静音保温杯",
+        "score": 0.9983,
+        "left": 433,
+        "top": 148,
+        "right": 804,
+        "bottom": 187,
+        "cx": 618,
+        "cy": 168
+      },
+      {
+        "text": "商品价格￥199",
+        "score": 0.9797,
+        "left": 21,
+        "top": 167,
+        "right": 154,
+        "bottom": 191,
+        "cx": 88,
+        "cy": 179
+      },
+      {
+        "text": "个人时薪￥68.97",
+        "score": 0.9803,
+        "left": 21,
+        "top": 200,
+        "right": 168,
+        "bottom": 224,
+        "cx": 94,
+        "cy": 212
+      },
+      {
+        "text": "折算工时约2小时53分钟",
+        "score": 0.9992,
+        "left": 20,
+        "top": 232,
+        "right": 252,
+        "bottom": 258,
+        "cx": 136,
+        "cy": 245
+      },
+      {
+        "text": "到手价：",
+        "score": 0.9982,
+        "left": 492,
+        "top": 244,
+        "right": 749,
+        "bottom": 324,
+        "cx": 620,
+        "cy": 284
+      },
+      {
+        "text": "暂停",
+        "score": 0.9968,
+        "left": 145,
+        "top": 283,
+        "right": 186,
+        "bottom": 309,
+        "cx": 166,
+        "cy": 296
+      },
+      {
+        "text": "关闭",
+        "score": 0.9999,
+        "left": 338,
+        "top": 283,
+        "right": 378,
+        "bottom": 309,
+        "cx": 358,
+        "cy": 296
+      },
+      {
+        "text": "隐藏",
+        "score": 0.9999,
+        "left": 242,
+        "top": 284,
+        "right": 280,
+        "bottom": 307,
+        "cx": 261,
+        "cy": 296
+      },
+      {
+        "text": "换工时",
+        "score": 0.998,
+        "left": 43,
+        "top": 285,
+        "right": 96,
+        "bottom": 307,
+        "cx": 70,
+        "cy": 296
+      },
+      {
+        "text": "￥199",
+        "score": 0.8591,
+        "left": 555,
+        "top": 347,
+        "right": 723,
+        "bottom": 411,
+        "cx": 639,
+        "cy": 379
+      },
+      {
+        "text": "切换价格",
+        "score": 0.9985,
+        "left": 489,
+        "top": 489,
+        "right": 584,
+        "bottom": 523,
+        "cx": 536,
+        "cy": 506
+      },
+      {
+        "text": "自动轮换：关",
+        "score": 0.9996,
+        "left": 678,
+        "top": 491,
+        "right": 813,
+        "bottom": 521,
+        "cx": 746,
+        "cy": 506
+      },
+      {
+        "text": "QA场景控制",
+        "score": 0.9992,
+        "left": 431,
+        "top": 558,
+        "right": 535,
+        "bottom": 582,
+        "cx": 483,
+        "cy": 570
+      },
+      {
+        "text": "普通商品",
+        "score": 0.9984,
+        "left": 454,
+        "top": 609,
+        "right": 549,
+        "bottom": 643,
+        "cx": 502,
+        "cy": 626
+      },
+      {
+        "text": "低价商品",
+        "score": 0.9996,
+        "left": 592,
+        "top": 610,
+        "right": 687,
+        "bottom": 644,
+        "cx": 640,
+        "cy": 627
+      },
+      {
+        "text": "混合干扰",
+        "score": 0.9966,
+        "left": 731,
+        "top": 610,
+        "right": 826,
+        "bottom": 642,
+        "cx": 778,
+        "cy": 626
+      },
+      {
+        "text": "动态变化",
+        "score": 0.9997,
+        "left": 592,
+        "top": 686,
+        "right": 688,
+        "bottom": 717,
+        "cx": 640,
+        "cy": 702
+      },
+      {
+        "text": "不明确页",
+        "score": 0.9998,
+        "left": 456,
+        "top": 687,
+        "right": 548,
+        "bottom": 715,
+        "cx": 502,
+        "cy": 701
+      },
+      {
+        "text": "空白页面",
+        "score": 0.9993,
+        "left": 732,
+        "top": 688,
+        "right": 824,
+        "bottom": 716,
+        "cx": 778,
+        "cy": 702
+      }
+    ]
+  }
+]

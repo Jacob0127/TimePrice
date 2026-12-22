@@ -1,0 +1,317 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.1.1\\41-fixture-680-after15s.png",
+    "rows": [
+      {
+        "text": "17:23",
+        "score": 0.9793,
+        "left": 19,
+        "top": 1,
+        "right": 79,
+        "bottom": 28,
+        "cx": 49,
+        "cy": 14
+      },
+      {
+        "text": "02:03",
+        "score": 0.9936,
+        "left": 89,
+        "top": 4,
+        "right": 167,
+        "bottom": 28,
+        "cx": 128,
+        "cy": 16
+      },
+      {
+        "text": "644",
+        "score": 0.8637,
+        "left": 1211,
+        "top": 7,
+        "right": 1250,
+        "bottom": 25,
+        "cx": 1230,
+        "cy": 16
+      },
+      {
+        "text": "时价",
+        "score": 0.9999,
+        "left": 20,
+        "top": 26,
+        "right": 72,
+        "bottom": 56,
+        "cx": 46,
+        "cy": 41
+      },
+      {
+        "text": "拖动",
+        "score": 0.9997,
+        "left": 297,
+        "top": 29,
+        "right": 348,
+        "bottom": 51,
+        "cx": 322,
+        "cy": 40
+      },
+      {
+        "text": "TIMEPRICE",
+        "score": 0.9947,
+        "left": 74,
+        "top": 30,
+        "right": 150,
+        "bottom": 50,
+        "cx": 112,
+        "cy": 40
+      },
+      {
+        "text": "收起",
+        "score": 0.9997,
+        "left": 358,
+        "top": 30,
+        "right": 401,
+        "bottom": 52,
+        "cx": 380,
+        "cy": 41
+      },
+      {
+        "text": "TIMEPRICE·QAFIXTURE",
+        "score": 0.9908,
+        "left": 431,
+        "top": 58,
+        "right": 671,
+        "bottom": 81,
+        "cx": 551,
+        "cy": 70
+      },
+      {
+        "text": "需要工作",
+        "score": 0.9996,
+        "left": 21,
+        "top": 74,
+        "right": 88,
+        "bottom": 95,
+        "cx": 54,
+        "cy": 84
+      },
+      {
+        "text": "场景A·普通商品",
+        "score": 0.9922,
+        "left": 429,
+        "top": 88,
+        "right": 627,
+        "bottom": 121,
+        "cx": 528,
+        "cy": 104
+      },
+      {
+        "text": "约9小时52分钟",
+        "score": 0.9993,
+        "left": 20,
+        "top": 102,
+        "right": 296,
+        "bottom": 144,
+        "cx": 158,
+        "cy": 123
+      },
+      {
+        "text": "商品名称：静音保温杯",
+        "score": 0.9985,
+        "left": 433,
+        "top": 148,
+        "right": 804,
+        "bottom": 187,
+        "cx": 618,
+        "cy": 168
+      },
+      {
+        "text": "商品价格￥680",
+        "score": 0.9781,
+        "left": 21,
+        "top": 167,
+        "right": 154,
+        "bottom": 191,
+        "cx": 88,
+        "cy": 179
+      },
+      {
+        "text": "个人时薪￥68.97",
+        "score": 0.9783,
+        "left": 21,
+        "top": 200,
+        "right": 169,
+        "bottom": 223,
+        "cx": 95,
+        "cy": 212
+      },
+      {
+        "text": "折算工作日约1.23个工作日",
+        "score": 0.9995,
+        "left": 20,
+        "top": 232,
+        "right": 256,
+        "bottom": 258,
+        "cx": 138,
+        "cy": 245
+      },
+      {
+        "text": "到手价：",
+        "score": 0.9978,
+        "left": 492,
+        "top": 245,
+        "right": 749,
+        "bottom": 323,
+        "cx": 620,
+        "cy": 284
+      },
+      {
+        "text": "暂停",
+        "score": 0.9968,
+        "left": 145,
+        "top": 283,
+        "right": 186,
+        "bottom": 309,
+        "cx": 166,
+        "cy": 296
+      },
+      {
+        "text": "关闭",
+        "score": 0.9999,
+        "left": 338,
+        "top": 283,
+        "right": 378,
+        "bottom": 309,
+        "cx": 358,
+        "cy": 296
+      },
+      {
+        "text": "换工作日",
+        "score": 0.9965,
+        "left": 34,
+        "top": 284,
+        "right": 102,
+        "bottom": 308,
+        "cx": 68,
+        "cy": 296
+      },
+      {
+        "text": "隐藏",
+        "score": 0.9999,
+        "left": 242,
+        "top": 284,
+        "right": 280,
+        "bottom": 307,
+        "cx": 261,
+        "cy": 296
+      },
+      {
+        "text": "¥680",
+        "score": 0.8397,
+        "left": 554,
+        "top": 346,
+        "right": 725,
+        "bottom": 412,
+        "cx": 640,
+        "cy": 379
+      },
+      {
+        "text": "QA场景控制",
+        "score": 0.9992,
+        "left": 431,
+        "top": 478,
+        "right": 535,
+        "bottom": 502,
+        "cx": 483,
+        "cy": 490
+      },
+      {
+        "text": "普通商品",
+        "score": 0.9984,
+        "left": 454,
+        "top": 529,
+        "right": 549,
+        "bottom": 563,
+        "cx": 502,
+        "cy": 546
+      },
+      {
+        "text": "低价商品",
+        "score": 0.9996,
+        "left": 592,
+        "top": 530,
+        "right": 687,
+        "bottom": 564,
+        "cx": 640,
+        "cy": 547
+      },
+      {
+        "text": "混合干扰",
+        "score": 0.997,
+        "left": 732,
+        "top": 531,
+        "right": 826,
+        "bottom": 563,
+        "cx": 779,
+        "cy": 547
+      },
+      {
+        "text": "动态变化",
+        "score": 0.9997,
+        "left": 592,
+        "top": 606,
+        "right": 687,
+        "bottom": 637,
+        "cx": 640,
+        "cy": 622
+      },
+      {
+        "text": "空白页面",
+        "score": 0.9991,
+        "left": 731,
+        "top": 607,
+        "right": 826,
+        "bottom": 638,
+        "cx": 778,
+        "cy": 622
+      },
+      {
+        "text": "不明确页",
+        "score": 0.9999,
+        "left": 455,
+        "top": 608,
+        "right": 548,
+        "bottom": 636,
+        "cx": 502,
+        "cy": 622
+      },
+      {
+        "text": "禁止截屏",
+        "score": 0.9978,
+        "left": 489,
+        "top": 681,
+        "right": 584,
+        "bottom": 712,
+        "cx": 536,
+        "cy": 696
+      },
+      {
+        "text": "重置夹具",
+        "score": 0.9986,
+        "left": 699,
+        "top": 683,
+        "right": 791,
+        "bottom": 711,
+        "cx": 745,
+        "cy": 697
+      },
+      {
+        "text": "仅用于本地QA测试·无网络权限",
+        "score": 0.9991,
+        "left": 517,
+        "top": 748,
+        "right": 766,
+        "bottom": 768,
+        "cx": 642,
+        "cy": 758
+      }
+    ]
+  }
+]

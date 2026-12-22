@@ -1,0 +1,5 @@
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price">199.0</string>
+    <long name="active_minutes" value="173" />
+    <string name="recognition_message">已识别当前售价，换算结果已更新</string>
+    <string name="active_product">活动价:</string>

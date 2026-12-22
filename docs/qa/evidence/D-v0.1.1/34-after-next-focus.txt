@@ -1,0 +1,1 @@
+  mCurrentFocus=Window{3cebb u0 com.android.systemui/com.android.systemui.mediaprojection.appselector.MediaProjectionAppSelectorActivity}, [type=1, isChildWindow=false]-[Surface(name=VRI-*Title#1043)/@0xac8bd6d]

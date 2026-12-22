@@ -1,0 +1,2 @@
+I/adbd    ( 7368): adbd service requested 'shell,v2,TERM=dumb,raw:run-as com.timeprice.app cat shared_prefs/timeprice_preferences.xml | grep -E "active_price|active_minutes|active_product|recognition_message|recognition_status|overlay_attached|overlay_x|overlay_y"'
+I/adbd    ( 7368): adbd service requested 'shell,v2,TERM=dumb,raw:run-as com.timeprice.app cat shared_prefs/timeprice_preferences.xml | grep -E "active_price|active_minutes|active_product|recognition_message|recognition_status|overlay_attached|overlay_x|overlay_y"'

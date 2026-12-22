@@ -1,0 +1,16 @@
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+Projection:
+    packageName: com.timeprice.app
+    uid: 10250
+    userHandle: UserHandle{0}
+    type: TYPE_SCREEN_CAPTURE
+    started: 3483091
+    privileged: false
+    granted SAW: false
+    granted SAO: false
+    mIsRecordingOverlay: false
+    displayId of the mirror display: 3
+    displayId of the display to mirror: 0
+    taskId to mirror: -1
+    mSession: ContentRecordingSession { taskId = -1, recordingOwnerUid = 0, virtualDisplayId = 3, contentToRecord = RECORD_CONTENT_DISPLAY, displayToRecord = 0, tokenToRecord = null, waitingForConsent = false, targetUid = -1 }

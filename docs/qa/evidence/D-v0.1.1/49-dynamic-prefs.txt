@@ -1,0 +1,5 @@
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">画面有变化，正在确认当前价格</string>
+    <string name="active_product"></string>

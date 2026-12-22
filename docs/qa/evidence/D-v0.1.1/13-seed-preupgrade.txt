@@ -1,0 +1,4 @@
+before user_version 1
+columns [(0, 'id', 'INTEGER', 0, None, 1), (1, 'product_name', 'TEXT', 1, None, 0), (2, 'price', 'REAL', 1, None, 0), (3, 'work_minutes', 'INTEGER', 1, None, 0), (4, 'source_app', 'TEXT', 1, None, 0), (5, 'recognized_at', 'INTEGER', 1, None, 0)]
+before rows 0
+after rows [(1, 'R1�����ع������Ʒ', '��ǰ��Ļ')]

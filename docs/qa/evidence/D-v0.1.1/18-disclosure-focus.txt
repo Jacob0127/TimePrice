@@ -1,0 +1,1 @@
+  mCurrentFocus=Window{9440cbc u0 com.timeprice.app/com.timeprice.app.MainActivity}, [type=2, isChildWindow=false]-[Surface(name=VRI-*Title#814)/@0x60665f9]

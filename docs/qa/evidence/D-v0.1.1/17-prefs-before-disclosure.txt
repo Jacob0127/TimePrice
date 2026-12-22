@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="auto_recognition" value="false" />
+    <string name="work_schedule">double_weekend</string>
+    <string name="recognition_status">IDLE</string>
+    <string name="display_mode">work_time</string>
+    <string name="active_price"></string>
+    <long name="active_minutes" value="-1" />
+    <float name="overlay_opacity" value="0.94" />
+    <int name="recognition_interval" value="1500" />
+    <string name="recognition_message">自动识别已停止</string>
+    <string name="calc_mode">monthly</string>
+    <boolean name="overlay_hidden" value="false" />
+    <string name="active_product"></string>
+    <string name="monthly_salary">12000.0</string>
+    <boolean name="notification_asked" value="false" />
+    <string name="monthly_days">22.0</string>
+    <string name="hourly_rate">68.18181818181819</string>
+    <boolean name="history_enabled" value="false" />
+    <int name="overlay_x" value="-1" />
+    <boolean name="onboarding_complete" value="true" />
+    <int name="overlay_y" value="-1" />
+    <boolean name="overlay_attached" value="false" />
+    <string name="daily_hours">8.0</string>
+</map>

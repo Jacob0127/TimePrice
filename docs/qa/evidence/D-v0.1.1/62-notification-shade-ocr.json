@@ -1,0 +1,167 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.1.1\\62-notification-shade.png",
+    "rows": [
+      {
+        "text": "17:42",
+        "score": 0.9889,
+        "left": 46,
+        "top": 42,
+        "right": 102,
+        "bottom": 67,
+        "cx": 74,
+        "cy": 54
+      },
+      {
+        "text": "12月22日周二",
+        "score": 0.9996,
+        "left": 48,
+        "top": 71,
+        "right": 169,
+        "bottom": 95,
+        "cx": 108,
+        "cy": 83
+      },
+      {
+        "text": "只能拨打紧急求助电话",
+        "score": 0.9896,
+        "left": 1070,
+        "top": 74,
+        "right": 1233,
+        "bottom": 94,
+        "cx": 1152,
+        "cy": 84
+      },
+      {
+        "text": "时价·现在",
+        "score": 0.9996,
+        "left": 142,
+        "top": 160,
+        "right": 229,
+        "bottom": 184,
+        "cx": 186,
+        "cy": 172
+      },
+      {
+        "text": "时价正在运行",
+        "score": 0.9996,
+        "left": 141,
+        "top": 188,
+        "right": 262,
+        "bottom": 217,
+        "cx": 202,
+        "cy": 202
+      },
+      {
+        "text": "悬浮窗已隐藏·服务继续运行",
+        "score": 0.9956,
+        "left": 144,
+        "top": 229,
+        "right": 390,
+        "bottom": 255,
+        "cx": 267,
+        "cy": 242
+      },
+      {
+        "text": "暂停",
+        "score": 0.9992,
+        "left": 141,
+        "top": 275,
+        "right": 188,
+        "bottom": 301,
+        "cx": 164,
+        "cy": 288
+      },
+      {
+        "text": "显示卡片",
+        "score": 0.9998,
+        "left": 212,
+        "top": 275,
+        "right": 294,
+        "bottom": 299,
+        "cx": 253,
+        "cy": 287
+      },
+      {
+        "text": "停止",
+        "score": 0.9999,
+        "left": 322,
+        "top": 275,
+        "right": 368,
+        "bottom": 301,
+        "cx": 345,
+        "cy": 288
+      },
+      {
+        "text": "已连接到USB调试工具·1小时",
+        "score": 0.9992,
+        "left": 144,
+        "top": 365,
+        "right": 402,
+        "bottom": 388,
+        "cx": 273,
+        "cy": 376
+      },
+      {
+        "text": "?",
+        "score": 0.5777,
+        "left": 88,
+        "top": 381,
+        "right": 104,
+        "bottom": 393,
+        "cx": 96,
+        "cy": 387
+      },
+      {
+        "text": "点按即可关闭USB调试",
+        "score": 0.9989,
+        "left": 146,
+        "top": 393,
+        "right": 345,
+        "bottom": 416,
+        "cx": 246,
+        "cy": 404
+      },
+      {
+        "text": "静音",
+        "score": 0.9984,
+        "left": 64,
+        "top": 466,
+        "right": 112,
+        "bottom": 496,
+        "cx": 88,
+        "cy": 481
+      },
+      {
+        "text": "GooglePlay保护机制·1小时",
+        "score": 0.9978,
+        "left": 143,
+        "top": 562,
+        "right": 358,
+        "bottom": 588,
+        "cx": 250,
+        "cy": 575
+      },
+      {
+        "text": "正在通过USB为此设备充电·1小时",
+        "score": 0.9994,
+        "left": 143,
+        "top": 669,
+        "right": 440,
+        "bottom": 696,
+        "cx": 292,
+        "cy": 682
+      },
+      {
+        "text": "?",
+        "score": 0.9308,
+        "left": 87,
+        "top": 674,
+        "right": 106,
+        "bottom": 690,
+        "cx": 96,
+        "cy": 682
+      }
+    ]
+  }
+]

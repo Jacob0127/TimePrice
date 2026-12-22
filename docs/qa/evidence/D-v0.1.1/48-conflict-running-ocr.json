@@ -1,0 +1,257 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.1.1\\48-conflict-running.png",
+    "rows": [
+      {
+        "text": "17:29",
+        "score": 0.9881,
+        "left": 19,
+        "top": 2,
+        "right": 78,
+        "bottom": 28,
+        "cx": 48,
+        "cy": 15
+      },
+      {
+        "text": "08:45",
+        "score": 0.9987,
+        "left": 89,
+        "top": 4,
+        "right": 167,
+        "bottom": 28,
+        "cx": 128,
+        "cy": 16
+      },
+      {
+        "text": "644",
+        "score": 0.8094,
+        "left": 1211,
+        "top": 7,
+        "right": 1251,
+        "bottom": 25,
+        "cx": 1231,
+        "cy": 16
+      },
+      {
+        "text": "时价",
+        "score": 0.9999,
+        "left": 19,
+        "top": 26,
+        "right": 72,
+        "bottom": 56,
+        "cx": 46,
+        "cy": 41
+      },
+      {
+        "text": "拖动",
+        "score": 0.9999,
+        "left": 296,
+        "top": 29,
+        "right": 347,
+        "bottom": 51,
+        "cx": 322,
+        "cy": 40
+      },
+      {
+        "text": "TIMEPRICE",
+        "score": 0.9947,
+        "left": 74,
+        "top": 30,
+        "right": 150,
+        "bottom": 50,
+        "cx": 112,
+        "cy": 40
+      },
+      {
+        "text": "收起",
+        "score": 0.9997,
+        "left": 358,
+        "top": 30,
+        "right": 401,
+        "bottom": 52,
+        "cx": 380,
+        "cy": 41
+      },
+      {
+        "text": "TIMEPRICE·QA FIXTURE",
+        "score": 0.9729,
+        "left": 430,
+        "top": 58,
+        "right": 671,
+        "bottom": 81,
+        "cx": 550,
+        "cy": 70
+      },
+      {
+        "text": "需要工作",
+        "score": 0.9995,
+        "left": 20,
+        "top": 73,
+        "right": 89,
+        "bottom": 97,
+        "cx": 54,
+        "cy": 85
+      },
+      {
+        "text": "场景D·价格并列",
+        "score": 0.9958,
+        "left": 430,
+        "top": 90,
+        "right": 627,
+        "bottom": 120,
+        "cx": 528,
+        "cy": 105
+      },
+      {
+        "text": "约2小时53分钟",
+        "score": 0.998,
+        "left": 22,
+        "top": 105,
+        "right": 294,
+        "bottom": 142,
+        "cx": 158,
+        "cy": 124
+      },
+      {
+        "text": "商品名称：静音保温杯",
+        "score": 0.9982,
+        "left": 433,
+        "top": 148,
+        "right": 804,
+        "bottom": 187,
+        "cx": 618,
+        "cy": 168
+      },
+      {
+        "text": "商品价格￥199",
+        "score": 0.9736,
+        "left": 21,
+        "top": 167,
+        "right": 154,
+        "bottom": 191,
+        "cx": 88,
+        "cy": 179
+      },
+      {
+        "text": "个人时薪￥68.97",
+        "score": 0.981,
+        "left": 21,
+        "top": 200,
+        "right": 168,
+        "bottom": 224,
+        "cx": 94,
+        "cy": 212
+      },
+      {
+        "text": "折算工作日约0.36个工作日",
+        "score": 0.9994,
+        "left": 20,
+        "top": 232,
+        "right": 256,
+        "bottom": 258,
+        "cx": 138,
+        "cy": 245
+      },
+      {
+        "text": "活动价：",
+        "score": 0.9971,
+        "left": 498,
+        "top": 245,
+        "right": 746,
+        "bottom": 320,
+        "cx": 622,
+        "cy": 282
+      },
+      {
+        "text": "关闭",
+        "score": 0.9999,
+        "left": 338,
+        "top": 283,
+        "right": 378,
+        "bottom": 309,
+        "cx": 358,
+        "cy": 296
+      },
+      {
+        "text": "换工作日",
+        "score": 0.9965,
+        "left": 34,
+        "top": 284,
+        "right": 102,
+        "bottom": 308,
+        "cx": 68,
+        "cy": 296
+      },
+      {
+        "text": "暂停",
+        "score": 0.9987,
+        "left": 146,
+        "top": 284,
+        "right": 185,
+        "bottom": 307,
+        "cx": 166,
+        "cy": 296
+      },
+      {
+        "text": "隐藏",
+        "score": 0.9999,
+        "left": 242,
+        "top": 284,
+        "right": 281,
+        "bottom": 307,
+        "cx": 262,
+        "cy": 296
+      },
+      {
+        "text": "￥199",
+        "score": 0.8523,
+        "left": 556,
+        "top": 341,
+        "right": 721,
+        "bottom": 404,
+        "cx": 638,
+        "cy": 372
+      },
+      {
+        "text": "会员价：",
+        "score": 0.9984,
+        "left": 493,
+        "top": 449,
+        "right": 750,
+        "bottom": 531,
+        "cx": 622,
+        "cy": 490
+      },
+      {
+        "text": "￥168",
+        "score": 0.8371,
+        "left": 554,
+        "top": 552,
+        "right": 725,
+        "bottom": 618,
+        "cx": 640,
+        "cy": 585
+      },
+      {
+        "text": "原价：￥299",
+        "score": 0.96,
+        "left": 431,
+        "top": 671,
+        "right": 617,
+        "bottom": 711,
+        "cx": 524,
+        "cy": 691
+      },
+      {
+        "text": "QA场景控制",
+        "score": 0.9994,
+        "left": 430,
+        "top": 740,
+        "right": 535,
+        "bottom": 763,
+        "cx": 482,
+        "cy": 752
+      }
+    ]
+  }
+]

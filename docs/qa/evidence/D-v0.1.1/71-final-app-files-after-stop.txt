@@ -1,0 +1,7 @@
+./shared_prefs/timeprice_preferences.xml 1260
+./shared_prefs/com.google.mlkit.internal.xml 154
+./databases/timeprice.db 20480
+./databases/timeprice.db-journal 0
+./databases/com.google.android.datatransport.events 40960
+./databases/com.google.android.datatransport.events-journal 0
+./files/profileInstalled 24

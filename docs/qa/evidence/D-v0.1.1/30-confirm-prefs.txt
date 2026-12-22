@@ -1,0 +1,6 @@
+    <boolean name="auto_recognition" value="true" />
+    <string name="recognition_status">WAITING_PERMISSION</string>
+    <string name="recognition_message">请先允许“显示在其他应用上层”，用于展示工时卡片</string>
+    <boolean name="notification_asked" value="false" />
+    <boolean name="overlay_attached" value="false" />
+    <boolean name="permission_disclosure_accepted" value="true" />

@@ -1,0 +1,6 @@
+    <string name="recognition_status">RUNNING</string>
+    <string name="display_mode">work_time</string>
+    <string name="active_price"></string>
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">正在检查当前画面</string>
+    <boolean name="overlay_hidden" value="false" />

@@ -1,0 +1,227 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.1.1\\58-after-drag.png",
+    "rows": [
+      {
+        "text": "17:40",
+        "score": 0.9914,
+        "left": 21,
+        "top": 4,
+        "right": 76,
+        "bottom": 25,
+        "cx": 48,
+        "cy": 14
+      },
+      {
+        "text": "18:59",
+        "score": 0.9981,
+        "left": 89,
+        "top": 4,
+        "right": 167,
+        "bottom": 28,
+        "cx": 128,
+        "cy": 16
+      },
+      {
+        "text": "644",
+        "score": 0.8637,
+        "left": 1211,
+        "top": 7,
+        "right": 1250,
+        "bottom": 25,
+        "cx": 1230,
+        "cy": 16
+      },
+      {
+        "text": "TIMEPRICE·QAFIXTURE",
+        "score": 0.989,
+        "left": 431,
+        "top": 58,
+        "right": 671,
+        "bottom": 81,
+        "cx": 551,
+        "cy": 70
+      },
+      {
+        "text": "场景E·动态变",
+        "score": 0.9807,
+        "left": 430,
+        "top": 88,
+        "right": 591,
+        "bottom": 121,
+        "cx": 510,
+        "cy": 104
+      },
+      {
+        "text": "时价",
+        "score": 0.9998,
+        "left": 602,
+        "top": 99,
+        "right": 658,
+        "bottom": 132,
+        "cx": 630,
+        "cy": 116
+      },
+      {
+        "text": "拖动",
+        "score": 0.9998,
+        "left": 933,
+        "top": 104,
+        "right": 982,
+        "bottom": 129,
+        "cx": 958,
+        "cy": 116
+      },
+      {
+        "text": "TIMEPRICE",
+        "score": 0.9942,
+        "left": 657,
+        "top": 105,
+        "right": 732,
+        "bottom": 125,
+        "cx": 694,
+        "cy": 115
+      },
+      {
+        "text": "时价识别中",
+        "score": 0.999,
+        "left": 604,
+        "top": 144,
+        "right": 687,
+        "bottom": 168,
+        "cx": 646,
+        "cy": 156
+      },
+      {
+        "text": "商品名称",
+        "score": 0.9996,
+        "left": 432,
+        "top": 147,
+        "right": 583,
+        "bottom": 188,
+        "cx": 508,
+        "cy": 168
+      },
+      {
+        "text": "正在识别价格..",
+        "score": 0.9196,
+        "left": 604,
+        "top": 171,
+        "right": 812,
+        "bottom": 210,
+        "cx": 708,
+        "cy": 190
+      },
+      {
+        "text": "到手价：",
+        "score": 0.9978,
+        "left": 493,
+        "top": 247,
+        "right": 750,
+        "bottom": 323,
+        "cx": 622,
+        "cy": 285
+      },
+      {
+        "text": "￥199",
+        "score": 0.8591,
+        "left": 555,
+        "top": 347,
+        "right": 723,
+        "bottom": 411,
+        "cx": 639,
+        "cy": 379
+      },
+      {
+        "text": "切换价格",
+        "score": 0.999,
+        "left": 490,
+        "top": 490,
+        "right": 584,
+        "bottom": 522,
+        "cx": 537,
+        "cy": 506
+      },
+      {
+        "text": "自动轮换：关",
+        "score": 0.9994,
+        "left": 678,
+        "top": 491,
+        "right": 813,
+        "bottom": 521,
+        "cx": 746,
+        "cy": 506
+      },
+      {
+        "text": "QA场景控制",
+        "score": 0.9992,
+        "left": 431,
+        "top": 558,
+        "right": 535,
+        "bottom": 582,
+        "cx": 483,
+        "cy": 570
+      },
+      {
+        "text": "普通商品",
+        "score": 0.9984,
+        "left": 454,
+        "top": 609,
+        "right": 549,
+        "bottom": 643,
+        "cx": 502,
+        "cy": 626
+      },
+      {
+        "text": "低价商品",
+        "score": 0.9995,
+        "left": 593,
+        "top": 611,
+        "right": 687,
+        "bottom": 643,
+        "cx": 640,
+        "cy": 627
+      },
+      {
+        "text": "混合干扰",
+        "score": 0.9968,
+        "left": 732,
+        "top": 611,
+        "right": 827,
+        "bottom": 643,
+        "cx": 780,
+        "cy": 627
+      },
+      {
+        "text": "动态变化",
+        "score": 0.9997,
+        "left": 592,
+        "top": 686,
+        "right": 688,
+        "bottom": 717,
+        "cx": 640,
+        "cy": 702
+      },
+      {
+        "text": "空白页面",
+        "score": 0.9991,
+        "left": 731,
+        "top": 687,
+        "right": 825,
+        "bottom": 718,
+        "cx": 778,
+        "cy": 702
+      },
+      {
+        "text": "不明确页",
+        "score": 0.9999,
+        "left": 456,
+        "top": 688,
+        "right": 548,
+        "bottom": 716,
+        "cx": 502,
+        "cy": 702
+      }
+    ]
+  }
+]

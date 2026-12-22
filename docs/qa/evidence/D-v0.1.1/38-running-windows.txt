@@ -1,0 +1,4 @@
+  Window #8 Window{94c5705 u0 com.timeprice.app}, [type=2038, isChildWindow=false]-[Surface(name=VRI-#1094)/@0x3310c5]:
+    mAttrs={(0,0)(426xwrap) gr=TOP START CENTER sim={adjust=pan} ty=APPLICATION_OVERLAY fmt=TRANSLUCENT alpha=0.94 surfaceInsets=Rect(26, 26 - 26, 26)
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan} layoutInDisplayCutoutMode=always ty=APPLICATION_OVERLAY fmt=TRANSLUCENT
+  Window #11 Window{7f627b7 u0 com.timeprice.app/com.timeprice.app.MainActivity}, [type=1, isChildWindow=false]-[Surface(name=VRI-*Title#951)/@0x2da7054]:
