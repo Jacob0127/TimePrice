@@ -71,10 +71,11 @@ object PriceParser {
         """^(?:原售价|原价|划线价|市场价|专柜价|吊牌价|参考价格?|指导价|日常价|划线|运费|邮费|配送费|快递费|优惠券(?:金额|面额|额度)?|代金券|购物券|店铺券|优惠(?:了|掉|去了|掉了|金额|额度|力度|幅度|券)?|领券|用券|券额|满减|满|立减|直减|直降|降价(?:了)?|立省|省(?:了|下)?|返现|返|红包|积分抵|抵扣|减免(?:了|金额|额度|掉)?|减(?:免|了|掉|少|去)?|定金|订金|尾款|押金|首付|月供|每期|分期|已售|销量|月销|人付款|人收货|评价|评论|收藏|关注|商品编号|货号|编号|商品ID)(?:约|大约|为|是|低至|仅需|仅售|仅要|仅|只需|只要)?:?$"""
     )
     private val noiseName = Regex(
-        """(?:淘宝|天猫|京东|拼多多|抖音|唯品会|购物车|加入购物车|立即购买|领券|分享|收藏|客服|店铺|首页|搜索|评价|包邮|运费险|七天无理由|退货|保障|规格|数量|已选|请选择|时价|TIMEPRICE|需要工作|个人时薪|商品价格|正在识别|暂未识别|换工作日|换工时|拖动|收起|展开|暂停|继续|隐藏|关闭|重置|夹具|仅用于本地|QA场景控制|普通商品|低价商品|混合干扰|动态变化|空白页面|不明确页?|禁止截屏|无网络权限|折算工作日|折算工时|商品名称|商品名|品名|\d+\s*(?:小时|分钟)|个工作日)""",
+        """(?:淘宝|天猫|京东|拼多多|抖音|唯品会|购物车|加入购物车|立即购买|领券|分享|收藏|客服|店铺|首页|搜索|评价|包邮|运费险|七天无理由|退货|保障|规格|数量|已选|请选择|时价|TIMEPRICE|需要工作|个人时薪|商品价格|正在识别|暂未识别|换工作日|换工时|拖动|收起|展开|暂停|继续|隐藏|关闭|重置|夹具|仅用于本地|QA场景控制|普通商品|低价商品|混合干扰|低价高品|混合千扰|动态变化|空白页面|不明确页?|禁止截屏|无网络权限|折算工作日|折算工时|商品名称|商品名|品名|场景[^ ]{0,4}[·•.]|\d+\s*(?:小时|分钟)|个工作日)""",
         RegexOption.IGNORE_CASE
     )
-    private val explicitProductName = Regex("""(?:商品名称|商品名|品名)\s*[:：]\s*(.+)""")
+    private val explicitProductName = Regex("""^(?:商品名称|商品名|品名)\s*[:：]\s*(.*)$""")
+    private val explicitProductLabelOnly = Regex("""^(?:商品名称|商品名|品名)\s*[:：]?\s*$""")
     private val hasWord = Regex("""[\p{IsHan}A-Za-z]{2,}""")
     private const val SIGN_CHARS = "-−﹣－–—+"
 
@@ -295,13 +296,12 @@ object PriceParser {
 
     private fun findProductName(index: Int, ordered: List<OcrBlock>, width: Int, height: Int): String? {
         val origin = ordered[index]
-        // Portrait keeps its previous height-based radius. Landscape/small
-        // heights also account for horizontal card width, since a product
-        // title can legitimately sit ~200px above the price on 1280x800.
         val maxDistance = maxOf(160, (height * 0.16).toInt(), (width * 0.18).toInt())
         val maxHorizontalGap = maxOf(120, (width * 0.22).toInt())
-        var explicitName: String? = null
-        var explicitDistance = Int.MAX_VALUE
+        var inlineExplicitName: String? = null
+        var inlineExplicitDistance = Int.MAX_VALUE
+        var splitExplicitName: String? = null
+        var splitExplicitDistance = Int.MAX_VALUE
         var genericName: String? = null
         var genericDistance = Int.MAX_VALUE
         for (i in ordered.indices) {
@@ -309,6 +309,10 @@ object PriceParser {
             val block = ordered[i]
             val distance = abs(block.bounds.centerY - origin.bounds.centerY)
             if (distance > maxDistance || block.bounds.centerY.toFloat() / height !in 0.07f..0.9f) continue
+            // Product titles/name labels live above the price, or at most very
+            // close on the same row. Anything below is controls, scene labels,
+            // recommendations or other non-product text and is never eligible.
+            if (!isNamePositionAllowed(block.bounds, origin.bounds, height)) continue
             val horizontalGap = when {
                 block.bounds.right < origin.bounds.left -> origin.bounds.left - block.bounds.right
                 origin.bounds.right < block.bounds.left -> block.bounds.left - origin.bounds.right
@@ -316,20 +320,95 @@ object PriceParser {
             }
             if (horizontalGap > maxHorizontalGap) continue
             val raw = block.text.trim().replace(Regex("""\s+"""), " ")
-            val explicit = explicitProductName.find(raw)?.groupValues?.getOrNull(1)?.trim()?.trim(':', '：', '·', '-', '—')
+            val explicit = explicitProductName.matchEntire(raw)?.groupValues?.getOrNull(1)
             if (explicit != null) {
-                if (distance < explicitDistance && isPlausibleName(explicit, minLength = 2)) {
-                    explicitDistance = distance
-                    explicitName = explicit
+                val cleaned = cleanProductValue(explicit)
+                if (cleaned.isNotEmpty()) {
+                    if (distance < inlineExplicitDistance && isPlausibleName(cleaned, minLength = 2)) {
+                        inlineExplicitDistance = distance
+                        inlineExplicitName = cleaned
+                    }
+                    continue
+                }
+            }
+            if (explicitProductLabelOnly.matches(raw)) {
+                val rebuilt = reconstructExplicitName(i, index, ordered, height, maxHorizontalGap)
+                if (rebuilt != null && distance < splitExplicitDistance) {
+                    splitExplicitDistance = distance
+                    splitExplicitName = rebuilt
                 }
                 continue
             }
-            if (distance < genericDistance && isPlausibleName(raw, minLength = 3)) {
+            val cleanedGeneric = cleanProductValue(raw)
+            if (distance < genericDistance && isPlausibleName(cleanedGeneric, minLength = 3)) {
                 genericDistance = distance
-                genericName = raw
+                genericName = cleanedGeneric
             }
         }
-        return (explicitName ?: genericName)?.take(60)
+        return (inlineExplicitName ?: splitExplicitName ?: genericName)?.take(60)
+    }
+
+    private fun isNamePositionAllowed(candidate: Bounds, price: Bounds, height: Int): Boolean {
+        val aboveMargin = max(24, (height * 0.04).toInt())
+        val sameRowMargin = max(16, (height * 0.025).toInt())
+        val clearlyAbove = candidate.centerY <= price.centerY - aboveMargin
+        val extremelyNearSameRow = abs(candidate.centerY - price.centerY) <= sameRowMargin
+        return clearlyAbove || extremelyNearSameRow
+    }
+
+    private fun reconstructExplicitName(
+        labelIndex: Int,
+        priceIndex: Int,
+        ordered: List<OcrBlock>,
+        height: Int,
+        maxHorizontalGap: Int
+    ): String? {
+        val label = ordered[labelIndex]
+        val price = ordered[priceIndex]
+        val sameRowMargin = max(16, (height * 0.025).toInt())
+        val nextRowMaxGap = max(24, (height * 0.04).toInt())
+        var sameRowName: String? = null
+        var sameRowDistance = Int.MAX_VALUE
+        var nextRowName: String? = null
+        var nextRowScore = Int.MAX_VALUE
+        for (j in ordered.indices) {
+            if (j == labelIndex || j == priceIndex) continue
+            val block = ordered[j]
+            val candidate = cleanProductValue(block.text)
+            if (!isPlausibleName(candidate, minLength = 2)) continue
+            val horizontalGap = when {
+                block.bounds.right < label.bounds.left -> label.bounds.left - block.bounds.right
+                label.bounds.right < block.bounds.left -> block.bounds.left - label.bounds.right
+                else -> 0
+            }
+            if (horizontalGap > maxHorizontalGap) continue
+
+            val sameRowRight = abs(block.bounds.centerY - label.bounds.centerY) <= sameRowMargin &&
+                block.bounds.centerX > label.bounds.centerX &&
+                block.bounds.left >= label.bounds.right - 12
+            if (sameRowRight && horizontalGap < sameRowDistance) {
+                sameRowDistance = horizontalGap
+                sameRowName = candidate
+            }
+
+            val gapBelow = block.bounds.top - label.bounds.bottom
+            val nextAdjacentRow = gapBelow in -8..nextRowMaxGap && block.bounds.centerY < price.bounds.centerY
+            if (nextAdjacentRow) {
+                val score = max(0, gapBelow) * 1000 + horizontalGap
+                if (score < nextRowScore) {
+                    nextRowScore = score
+                    nextRowName = candidate
+                }
+            }
+        }
+        return sameRowName ?: nextRowName
+    }
+
+    private fun cleanProductValue(text: String): String {
+        return text.trim()
+            .replace(Regex("""\s+"""), " ")
+            .trimStart(':', '：', '·', '•', '-', '—', ' ')
+            .trim()
     }
 
     private fun isPlausibleName(text: String, minLength: Int): Boolean {
