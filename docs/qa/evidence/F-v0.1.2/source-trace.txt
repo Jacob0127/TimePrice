@@ -1,0 +1,13 @@
+production_commit=42613522dde7cbb1046667652d7f763a27b6aca6
+delivery_commit=7daf85a81a22ff0a312b959940ee0fba05e743e0
+--- app diff production..delivery ---
+--- commit diff names ---
+app/build.gradle.kts
+app/src/main/java/com/timeprice/app/TimePriceApplication.kt
+app/src/main/java/com/timeprice/app/domain/parser/PriceParser.kt
+app/src/main/java/com/timeprice/app/recognition/OwnAppVisibility.kt
+app/src/main/java/com/timeprice/app/recognition/SourceAppResolver.kt
+app/src/main/java/com/timeprice/app/service/OverlayController.kt
+app/src/main/java/com/timeprice/app/service/ScreenCaptureService.kt
+app/src/test/java/com/timeprice/app/domain/parser/PriceParserRegressionR2Test.kt
+app/src/test/java/com/timeprice/app/recognition/OwnAppVisibilityTest.kt

@@ -1,0 +1,46 @@
+# TimePrice independent functional harness
+F-VALID-002	PASS	empty required fields -> {DAILY_HOURS=请填写每日工作时间, MONTHLY_DAYS=请填写平均每月工作天数, MONTHLY_SALARY=请填写月收入, SCHEDULE=请选择工作制度}
+F-VALID-003	PASS	invalid numeric values accepted: []
+F-VALID-004	PASS	malformed values accepted: []
+F-VALID-005	PASS	accepted positive finite decimals incl. comma/whitespace; scientific 1e1 accepted=true; rejected=[]
+F-VALID-006	PASS	validator bad result has no replacement settings; immutable base remains 12000. UI persistence checked separately
+F-VALID-009	PASS	hourly direct accepted without salary; zero rate/schedule missing rejected
+F-CALC-001	PASS	rate=68.18181818181819 rawMin=598.4 display=约 9 小时 58 分钟 days=约 1.25 个工作日
+F-CALC-002	PASS	raw=87.99999999999999 display=约 1 小时 28 分钟 days=约 0.18 个工作日
+F-CALC-003	PASS	hourly=¥59.27 minutes=526.6216078707726 display=约 8 小时 47 分钟 days=约 1.13 个工作日
+F-CALC-004	PASS	rate=85.5 minutes=240 days=0.5333333333333333 salary-changed still=240
+F-CALC-005	PASS	actual display: 59min=约 59 分钟 / 60min=约 1 小时 / 90min=约 1 小时 30 分钟 / 1440min=约 24 小时 / 1441min=约 24 小时 1 分钟 / workdays=约 3 个工作日. PASS semantic: exact integer units omit zero-minute/zero-fraction zeros (not literal '0 分钟'/'3.00').
+F-CALC-006	PASS	price10 rawMin=8.800234672924612 -> 约 9 分钟; price1=约 1 分钟; price0.4=不足 1 分钟
+F-CALC-007	PASS	large: raw=60.0 display=约 1 小时; binary-sum price rawMin=0.30000000000000004 display=不足 1 分钟
+F-SCHED-001	PASS	persisted enum values=[DOUBLE_WEEKEND, SINGLE_DAY_OFF, ALTERNATING_WEEK, FOUR_ON_THREE_OFF, CUSTOM] labels=[双休, 单休, 大小周, 上四休三, 自定义]
+F-SCHED-002	PASS	days=19.5 hourly=76.92307692307692
+F-SCHED-003	PASS	override matrix problems=[]
+F-SCHED-004	PASS	custom decimal days=22.75 hourly=65.93406593406593
+F-SCHED-005	PASS	preset suggestion values separately visible in model; user override wins when entered; UI checked separately
+F-PRICE-001	PASS	six required forms problems=[]
+F-PRICE-002	PASS	decimal/grouped problems=[]
+F-PRICE-003	PASS	original/划线 incorrectly accepted=[]
+F-PRICE-004	PASS	noise incorrectly accepted=[]
+F-PRICE-005	PASS	combined original+sale => PRICE:680.0 / PRICE:699.0
+F-PRICE-006	PASS	single OCR line with valid price plus shipping/coupon => PRICE:680.0 reason=
+F-PRICE-007	PASS	equal candidates separate/same block => UNCERTAIN:null / UNCERTAIN:null
+F-PRICE-008	PASS	phrase-only incorrectly accepted=[]
+F-PRICE-009	PASS	foreign currencies incorrectly accepted=[]
+F-PRICE-010	PASS	spaces/newlines/fullwidth problems=[]
+F-PRICE-011	PASS	deal score=80 vs plain lower-evidence candidate=55; selected=680.0
+F-PRICE-012	PASS	overlay+actual => PRICE:888.0; overlay only => NO_PRICE:null
+F-PRICE-013	PASS	name=轻量缓震通勤跑鞋 男女同款 price=399.0
+F-PRICE-014	PASS	-¥50 => NO_PRICE:null ; ¥12.345 => NO_PRICE:null ; ¥0 => NO_PRICE:null
+F-PRICE-015	PASS	1000 mixed blocks selected=249.0 elapsedMs=53 deterministic=true
+F-REC-001	PASS	first A => committed=null pending=true
+F-REC-002	PASS	second A committed=680.0
+F-REC-016	PASS	stable third A committed=null pending=false
+F-REC-003	PASS	A,B,A,B commits none=true, committedKey null=true; next consecutive B commits=520.0; immediate repeat commit=null
+F-REC-004	PASS	single Q commit=null return P commit=null committedKey=price:680
+F-REC-005	PASS	first unknown commit=null second unknown commit type=NO_PRICE next single Q commit=null
+F-REC-014	PASS	uncertain twice committed type=UNCERTAIN
+F-REC-010	PASS	reset after confirmed 199; first new null, second new=299
+F-REC-017	PASS	100 repeated A,B,A,B sequences produced identical pending/no-commit states and deterministic fifth-sample B commit=true
+F-REC-006	PASS	same confirmed price680 recalculated on new settings only: old=598min new=359min; UI/live service propagation blocked with device
+F-REC-007	PASS	Luma FIRST=FIRST SAME=SAME local pixel changes-mean qualifies=CHANGED reset=FIRST ; service OCR skip/frequency audited separately
+# SUMMARY pass=44 fail=0

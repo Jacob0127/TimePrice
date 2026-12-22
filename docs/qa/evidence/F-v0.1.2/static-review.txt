@@ -1,0 +1,25 @@
+TimePrice v0.1.2 R3 独立静态与重建证据摘要
+交付 APK：artifacts/TimePrice-v0.1.2-debug.apk
+大小 57,055,987 bytes；SHA-256 1ed08305db7e376a6da4b8f292118c2dcae7eb633a50be687cd6e6b37cc7a0ac
+生产源码提交 42613522dde7cbb1046667652d7f763a27b6aca6；交付提交 7daf85a81a22ff0a312b959940ee0fba05e743e0；测试前 main=origin/main、工作区除设备同事未跟踪文件外无修改。
+版本/签名/权限：aapt2 versionCode=3 versionName=0.1.2，package com.timeprice.app，label时价，launcher MainActivity；apksigner Verifies、v2 true、1 Android Debug RSA2048 signer、证书SHA-256 a17a5fbc…327285；权限仅 SYSTEM_ALERT_WINDOW、FOREGROUND_SERVICE、FOREGROUND_SERVICE_MEDIA_PROJECTION、POST_NOTIFICATIONS、PACKAGE_USAGE_STATS、AndroidX动态接收器权限，无INTERNET/ACCESS_NETWORK_STATE/存储/通讯录/录音。见hash-size、apksigner、aapt2文件。
+归档：541条目，classes.dex..classes13.dex，四ABI libmlkit_google_ocr_pipeline.so与assets/mlkit-google-ocr-models模型在包内。
+
+一、独立 clean 重建
+- 从4261352 git archive仅导出app/src、Gradle配置、wrapper到全新docs/qa/verification/rebuild-R3-4261352（47文件）。
+- JDK21、ANDROID_HOME D:\SDK、gradlew.bat :app:testDebugUnitTest :app:assembleDebug --offline --no-daemon；44任务全部实际执行，BUILD SUCCESSFUL约1分13秒。
+- 重建APK 57,055,987 bytes，SHA-256 1ed08305db7e376a6da4b8f292118c2dcae7eb633a50be687cd6e6b37cc7a0ac，与交付包完全一致（rebuild-hash.txt）。
+- JUnit 53项全通过：SettingsValidator5、WorkTimeCalculator7、PriceDebouncer4、PriceParserRegressionR1 7、PriceParserRegressionR2 15、PriceParser11、LumaChangeDetector3、OwnAppVisibility1；0失败0跳过（junit-summary.txt）。工程师测试不代替独立夹具。
+
+二、独立夹具（链接隔离重建产物）
+- FunctionalHarness.java：44/44 PASS（domain-harness-output.txt）。
+- AdversarialProbe.java：20行原对抗检查全部符合预期，退出0（parser-adversarial-output.txt）。
+- RegressionProbeR2.java：80/80 PASS（extended-boundary-output.txt），含之前全部7个失败样例及合法正价/多候选等。
+- R3FixtureProbe.java：读取D-v0.1.1真实OCR JSON 41/45/48；实际证据PNG均为1280x800。结果5 PASS/3 FAIL（r3-fixture-probe-output.txt）。1280x1920仅作对照OBSERVE，不替代真实1280x800验收。
+
+三、R3 修复静态/APK确认
+- OwnAppVisibility：TimePriceApplication注册ActivityLifecycleCallbacks，onActivityStarted/onActivityStopped同步计数更新MutableStateFlow；ScreenCaptureService收集visible并在onFrameAvailable、processFrame、resume、showOverlay以及启动完成时检查；OwnAppVisibility.isVisible或已授权UsageStats判自有包前台时进入blocked，清旧价、重置detector/debouncer、卡片等待其他应用；500ms重检离开后恢复两次确认。是真实生命周期机制，无占位。
+- SourceAppResolver新增foregroundPackageIfAuthorized/isOwnPackageForeground，未授权立即null；仍通过标准AppOps/UsageStatsManager/queryEvents/queryUsageStats/PackageManager实现，仅辅助保护；resolve历史来源仍仅确认且历史开启时调用。见recognition/SourceAppResolver.kt、ScreenCaptureService.kt。
+- PriceParser：RIGHT_BOUNDARY=(?!\d|\.|,\d)区分标点逗号与千分位；negativeSuffix覆盖优惠了/金额/减免/只需等；priceKeywordRegex与positiveLabelOnly新增会员专享价/会员优惠价/会员价/超级会员价/VIP/SVIP/粉丝价/专享价等；findProductName显式“商品名称/商品名/品名”优先，过滤独立价格标签/单位/自身UI词。无假OcrEngine、固定价格输出、旧“当前屏幕”来源常量；生产源扫描无命中。
+- 交付APK dex标记：classes3/7/9含OwnAppVisibility、onActivityStarted；classes6含会员专享价、会员价、商品名称；未检出当前屏幕/fakeocr。隔离重建与交付哈希一致，证明这些类/字符串进入交付二进制。apk-content-markers.txt、source-trace.txt。
+
