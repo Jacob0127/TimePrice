@@ -1,0 +1,117 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.1.3\\12-secure-after8s.png",
+    "rows": [
+      {
+        "text": "18:38 @",
+        "score": 0.9171,
+        "left": 22,
+        "top": 4,
+        "right": 105,
+        "bottom": 28,
+        "cx": 64,
+        "cy": 16
+      },
+      {
+        "text": "644",
+        "score": 0.8094,
+        "left": 1211,
+        "top": 7,
+        "right": 1251,
+        "bottom": 25,
+        "cx": 1231,
+        "cy": 16
+      },
+      {
+        "text": "时价",
+        "score": 0.9994,
+        "left": 18,
+        "top": 19,
+        "right": 75,
+        "bottom": 54,
+        "cx": 46,
+        "cy": 36
+      },
+      {
+        "text": "TIMEPRICE",
+        "score": 0.993,
+        "left": 69,
+        "top": 23,
+        "right": 149,
+        "bottom": 46,
+        "cx": 109,
+        "cy": 34
+      },
+      {
+        "text": "拖动",
+        "score": 0.9998,
+        "left": 350,
+        "top": 24,
+        "right": 399,
+        "bottom": 49,
+        "cx": 374,
+        "cy": 36
+      },
+      {
+        "text": "安全保护",
+        "score": 0.999,
+        "left": 20,
+        "top": 63,
+        "right": 88,
+        "bottom": 88,
+        "cx": 54,
+        "cy": 76
+      },
+      {
+        "text": "当前页面不允许截屏，已停止",
+        "score": 0.9941,
+        "left": 23,
+        "top": 94,
+        "right": 401,
+        "bottom": 127,
+        "cx": 212,
+        "cy": 110
+      },
+      {
+        "text": "识别",
+        "score": 0.9995,
+        "left": 18,
+        "top": 132,
+        "right": 85,
+        "bottom": 173,
+        "cx": 52,
+        "cy": 152
+      },
+      {
+        "text": "检测到受保护画面，未读取任何内容",
+        "score": 0.9982,
+        "left": 20,
+        "top": 188,
+        "right": 315,
+        "bottom": 215,
+        "cx": 168,
+        "cy": 202
+      },
+      {
+        "text": "请切换到正常购物页面后重新开启",
+        "score": 0.9969,
+        "left": 21,
+        "top": 222,
+        "right": 295,
+        "bottom": 247,
+        "cx": 158,
+        "cy": 234
+      },
+      {
+        "text": "重新开启前不会继续识别",
+        "score": 0.9978,
+        "left": 21,
+        "top": 255,
+        "right": 225,
+        "bottom": 281,
+        "cx": 123,
+        "cy": 268
+      }
+    ]
+  }
+]

@@ -1,0 +1,6 @@
+    <string name="recognition_status">ERROR</string>
+    <string name="active_price"></string>
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">当前页面不允许截屏，已停止识别；请切换到正常页面后重新开启</string>
+    <string name="active_product"></string>
+    <boolean name="overlay_attached" value="true" />

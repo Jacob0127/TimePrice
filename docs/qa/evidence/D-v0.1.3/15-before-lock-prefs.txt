@@ -1,0 +1,8 @@
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">画面有变化，正在确认当前价格</string>
+    <boolean name="overlay_hidden" value="false" />
+    <string name="active_product"></string>
+    <boolean name="history_enabled" value="true" />
+    <boolean name="overlay_attached" value="true" />

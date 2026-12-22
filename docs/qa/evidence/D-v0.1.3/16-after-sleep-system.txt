@@ -1,0 +1,7 @@
+  Window #11 Window{df9dde5 u0 com.timeprice.app/com.timeprice.app.MainActivity}, [type=1, isChildWindow=false]*noSurface:
+                android.title=String (已连接到 USB 调试工具)
+                android.text=String (点按即可关闭 USB 调试)
+                android.title=String (已开启 Google Play 保护机制)
+                android.text=String (此功能可保护您的设备免受有害应用的侵害)
+                android.title=String (正在通过 USB 为此设备充电)
+                android.text=String (点按即可查看更多选项。)

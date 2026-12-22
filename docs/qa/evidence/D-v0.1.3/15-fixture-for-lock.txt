@@ -1,0 +1,8 @@
+Starting: Intent { cmp=com.timeprice.qa.fixture/.MainActivity }
+Warning: Activity not started, its current task has been brought to the front
+Status: ok
+LaunchState: HOT
+Activity: com.timeprice.qa.fixture/.MainActivity
+TotalTime: 54
+WaitTime: 84
+Complete
