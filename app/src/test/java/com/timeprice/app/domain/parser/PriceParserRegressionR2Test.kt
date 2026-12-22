@@ -173,6 +173,9 @@ class PriceParserRegressionR2Test {
             "到手价:",
             "到手价：",
             "活动价：",
+            "会员价：",
+            "会员专享价：",
+            "VIP价：",
             "券后价",
             "预估到手价",
             "价格：",
@@ -217,5 +220,79 @@ class PriceParserRegressionR2Test {
             2400
         )
         assertEquals("轻量缓震通勤跑鞋 男女同款", generic.productName)
+    }
+
+    @Test
+    fun fixtureDEqualActivityAndMemberPricesAreUncertainInsteadOfPicking199() {
+        val blocks = listOf(
+            OcrBlock("时价", Bounds(19, 26, 72, 56)),
+            OcrBlock("TIMEPRICE", Bounds(74, 30, 150, 50)),
+            OcrBlock("需要工作", Bounds(20, 73, 89, 97)),
+            OcrBlock("约2小时53分钟", Bounds(22, 105, 294, 142)),
+            OcrBlock("商品价格￥199", Bounds(21, 167, 154, 191)),
+            OcrBlock("TIMEPRICE·QA FIXTURE", Bounds(430, 58, 671, 81)),
+            OcrBlock("场景D·价格并列", Bounds(430, 90, 627, 120)),
+            OcrBlock("商品名称：静音保温杯", Bounds(433, 148, 804, 187)),
+            OcrBlock("活动价：", Bounds(498, 245, 746, 320)),
+            OcrBlock("关闭", Bounds(338, 283, 378, 309)),
+            OcrBlock("换工作日", Bounds(34, 284, 102, 308)),
+            OcrBlock("暂停", Bounds(146, 284, 185, 307)),
+            OcrBlock("隐藏", Bounds(242, 284, 281, 307)),
+            OcrBlock("￥199", Bounds(556, 341, 721, 404)),
+            OcrBlock("会员价：", Bounds(493, 449, 750, 531)),
+            OcrBlock("￥168", Bounds(554, 552, 725, 618)),
+            OcrBlock("原价：￥299", Bounds(431, 671, 617, 711)),
+            OcrBlock("QA场景控制", Bounds(430, 740, 535, 763))
+        )
+        val outcome = PriceParser.parse(blocks, 1280, 1920, Bounds(0, 0, 410, 330))
+        assertEquals(PriceOutcomeType.UNCERTAIN, outcome.type)
+        assertNull(outcome.price)
+        assertTrue(outcome.reason.contains("多个"))
+    }
+
+    @Test
+    fun membershipPricesAreValidCurrentCandidatesOnlyWhenUnambiguous() {
+        mapOf(
+            "会员价：¥168" to 168.0,
+            "会员专享价：￥168" to 168.0,
+            "会员优惠价¥168" to 168.0,
+            "超级会员价 ¥168" to 168.0,
+            "VIP价：¥168" to 168.0,
+            "SVIP专享价￥168" to 168.0,
+            "粉丝价¥168" to 168.0,
+            "会员价只需168元" to 168.0
+        ).forEach { (text, expected) -> assertPrice(expected, text) }
+
+        val separateLabel = PriceParser.parse(
+            listOf(
+                OcrBlock("会员价：", Bounds(100, 600, 500, 670)),
+                OcrBlock("￥168", Bounds(100, 700, 500, 770))
+            ),
+            1080,
+            2400
+        )
+        assertEquals(PriceOutcomeType.PRICE, separateLabel.type)
+        assertEquals(168.0, separateLabel.price ?: -1.0, 0.0)
+    }
+
+    @Test
+    fun equalCurrentPriceLabelsConflictWhileOriginalDoesNotCompete() {
+        val conflict = PriceParser.parse(
+            listOf(
+                OcrBlock("原价：￥299", Bounds(430, 671, 617, 711)),
+                OcrBlock("活动价：", Bounds(498, 245, 746, 320)),
+                OcrBlock("￥199", Bounds(556, 341, 721, 404)),
+                OcrBlock("会员价：", Bounds(493, 449, 750, 531)),
+                OcrBlock("￥168", Bounds(554, 552, 725, 618))
+            ),
+            1280,
+            1920
+        )
+        assertEquals(PriceOutcomeType.UNCERTAIN, conflict.type)
+        assertNull(conflict.price)
+
+        assertPrice(680.0, "原价¥800 到手价¥680")
+        assertPrice(699.0, "活动价¥699 包邮")
+        assertPrice(699.0, "活动价¥699, 包邮")
     }
 }
