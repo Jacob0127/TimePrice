@@ -1,0 +1,415 @@
+package com.timeprice.app.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.timeprice.app.BuildConfig
+import com.timeprice.app.domain.calculator.WorkTimeCalculator
+import com.timeprice.app.domain.model.AppPreferences
+import com.timeprice.app.domain.model.DisplayMode
+import com.timeprice.app.domain.model.RecognitionStatus
+import com.timeprice.app.ui.MainUiState
+import com.timeprice.app.ui.components.CardSurface
+import com.timeprice.app.ui.components.PrimaryAction
+import com.timeprice.app.ui.components.ScreenHeader
+import com.timeprice.app.ui.components.SecondaryAction
+import com.timeprice.app.ui.components.SectionTitle
+import com.timeprice.app.ui.components.SelectPill
+import com.timeprice.app.ui.components.StatusPill
+import com.timeprice.app.ui.components.ThinDivider
+import com.timeprice.app.ui.theme.Accent
+import com.timeprice.app.ui.theme.Danger
+import com.timeprice.app.ui.theme.Forest
+import com.timeprice.app.ui.theme.Gold
+import com.timeprice.app.ui.theme.GoldSoft
+import com.timeprice.app.ui.theme.GoodSoft
+import com.timeprice.app.ui.theme.Ink
+import com.timeprice.app.ui.theme.Line
+import com.timeprice.app.ui.theme.Muted
+import com.timeprice.app.ui.theme.Paper
+import com.timeprice.app.ui.theme.Pine
+import com.timeprice.app.ui.theme.Sand
+import com.timeprice.app.ui.theme.White
+
+@Composable
+fun SettingsScreen(
+    state: MainUiState,
+    onEditSalary: () -> Unit,
+    onOpenService: () -> Unit,
+    onUpdatePreferences: ((AppPreferences) -> AppPreferences) -> Unit
+) {
+    val prefs = state.preferences
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp).testTag("settings_screen")
+    ) {
+        Spacer(Modifier.height(18.dp))
+        Text("设置", style = MaterialTheme.typography.headlineMedium, color = Ink)
+        Text("调整工资、卡片与识别节奏", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 3.dp))
+        Spacer(Modifier.height(22.dp))
+
+        SectionTitle("工资与排班")
+        CardSurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("我的时间单价", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text(
+                        WorkTimeCalculator.formatHourly(state.settings.hourlyRate) + " / 小时 · " + state.settings.workSchedule.label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                        modifier = Modifier.padding(top = 3.dp)
+                    )
+                }
+                SecondaryAction(text = "修改", onClick = onEditSalary)
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+
+        SectionTitle("悬浮卡片")
+        CardSurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("透明度", style = MaterialTheme.typography.titleMedium, color = Ink, modifier = Modifier.weight(1f))
+                Text(
+                    (prefs.overlayOpacity * 100f).toInt().toString() + "%",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Accent,
+                    modifier = Modifier.testTag("opacity_value")
+                )
+            }
+            Slider(
+                value = prefs.overlayOpacity,
+                onValueChange = { value ->
+                    onUpdatePreferences { it.copy(overlayOpacity = value) }
+                },
+                valueRange = 0.35f..1f,
+                colors = SliderDefaults.colors(
+                    thumbColor = Accent,
+                    activeTrackColor = Pine,
+                    inactiveTrackColor = Sand
+                ),
+                modifier = Modifier.fillMaxWidth().testTag("opacity_slider")
+            )
+            Text("调低后卡片更通透；介于 35% 到 100%。", style = MaterialTheme.typography.bodySmall, color = Muted)
+            Spacer(Modifier.height(16.dp))
+            ThinDivider()
+            Spacer(Modifier.height(15.dp))
+            Text("默认显示方式", style = MaterialTheme.typography.titleMedium, color = Ink)
+            Text("在悬浮卡片上也可以一键切换。", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SelectPill(
+                    text = "工作多久",
+                    selected = prefs.displayMode == DisplayMode.WORK_TIME,
+                    onClick = { onUpdatePreferences { it.copy(displayMode = DisplayMode.WORK_TIME) } },
+                    modifier = Modifier.weight(1f).testTag("display_time")
+                )
+                SelectPill(
+                    text = "相当于几天班",
+                    selected = prefs.displayMode == DisplayMode.WORK_DAYS,
+                    onClick = { onUpdatePreferences { it.copy(displayMode = DisplayMode.WORK_DAYS) } },
+                    modifier = Modifier.weight(1f).testTag("display_days")
+                )
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+
+        SectionTitle("识别节奏")
+        CardSurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
+            Text("画面检查间隔", style = MaterialTheme.typography.titleMedium, color = Ink)
+            Text("页面不变时跳过重复识别；发现变化后会连续确认两次。", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 11.dp))
+            val options = listOf(1000 to "1 秒", 1500 to "1.5 秒", 2000 to "2 秒", 3000 to "3 秒")
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                options.forEach { (ms, label) ->
+                    SelectPill(
+                        text = label,
+                        selected = prefs.recognitionIntervalMs == ms,
+                        onClick = { onUpdatePreferences { it.copy(recognitionIntervalMs = ms) } },
+                        modifier = Modifier.weight(1f).testTag("interval_" + ms)
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            ThinDivider()
+            Spacer(Modifier.height(13.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("保存识别记录", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text("开启后，只在价格确认时保存一条本地记录。", style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                Spacer(Modifier.width(10.dp))
+                Switch(
+                    checked = prefs.historyEnabled,
+                    onCheckedChange = { checked -> onUpdatePreferences { it.copy(historyEnabled = checked) } },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = White,
+                        checkedTrackColor = Pine,
+                        uncheckedThumbColor = White,
+                        uncheckedTrackColor = Line,
+                        uncheckedBorderColor = Line
+                    ),
+                    modifier = Modifier.testTag("settings_history_switch")
+                )
+            }
+            Spacer(Modifier.height(15.dp))
+            SecondaryAction(text = "管理识别服务与权限", onClick = onOpenService, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(13.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusPill(state.recognition.status, modifier = Modifier.weight(1f))
+                Text(
+                    if (state.recognition.overlayAttached) "卡片显示中" else "卡片未显示",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted
+                )
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+
+        SectionTitle("隐私与关于")
+        CardSurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Text("私", style = MaterialTheme.typography.labelLarge, color = Pine, modifier = Modifier
+                    .background(Pine.copy(alpha = 0.09f), RoundedCornerShape(10.dp)).padding(8.dp))
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text("本地优先，不上传屏幕", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text(
+                        "不需要账号。画面只在本机内存中用于识别，不保存完整截图；应用没有网络权限，只保存你填写的数据和主动开启的识别记录。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            ThinDivider()
+            Spacer(Modifier.height(13.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("时价 TIMEPRICE", style = MaterialTheme.typography.labelLarge, color = Ink, modifier = Modifier.weight(1f))
+                Text("v" + BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+            Text("第一版仅支持人民币换算，不使用汇率，不读取购物应用内部数据。", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
+        }
+        Spacer(Modifier.height(26.dp))
+    }
+}
+
+@Composable
+fun ServiceScreen(
+    state: MainUiState,
+    onBack: () -> Unit,
+    onEnableRecognition: () -> Unit,
+    onStopRecognition: () -> Unit,
+    onPauseRecognition: () -> Unit,
+    onResumeRecognition: () -> Unit,
+    onHideOverlay: () -> Unit,
+    onShowOverlay: () -> Unit
+) {
+    val recognition = state.recognition
+    val active = state.serviceActive
+    val paused = recognition.status == RecognitionStatus.PAUSED
+    val running = recognition.status == RecognitionStatus.RUNNING
+    val currentPrice = recognition.activePrice
+    val currentMinutes = recognition.activeWorkMinutes
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp).testTag("service_screen")
+    ) {
+        ScreenHeader(title = "识别服务", subtitle = "权限、当前状态与卡片控制都在这里", onBack = onBack)
+        Spacer(Modifier.height(6.dp))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Pine,
+            shape = RoundedCornerShape(28.dp),
+            border = BorderStroke(1.dp, Forest)
+        ) {
+            Column(modifier = Modifier.padding(21.dp)) {
+                StatusPill(recognition.status, modifier = Modifier.testTag("service_status"))
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    when {
+                        currentPrice != null && currentMinutes != null -> WorkTimeCalculator.formatDuration(currentMinutes)
+                        running -> "等待一个清晰价格"
+                        paused -> "识别已暂停"
+                        else -> recognition.status.label
+                    },
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = White
+                )
+                Text(
+                    if (currentPrice != null) "商品标价 " + WorkTimeCalculator.formatCurrency(currentPrice) + " · " + recognition.message
+                    else recognition.message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFFC9DDD2),
+                    modifier = Modifier.padding(top = 5.dp)
+                )
+                if (currentPrice != null && currentMinutes != null) {
+                    val calc = WorkTimeCalculator.calculate(currentPrice, state.settings)
+                    Text(
+                        "按 " + WorkTimeCalculator.formatHourly(state.settings.hourlyRate) + " / 小时 · " + WorkTimeCalculator.formatWorkDays(calc.workDays),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Gold,
+                        modifier = Modifier.padding(top = 12.dp)
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+
+        SectionTitle("权限与服务")
+        CardSurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
+            PermissionRow(
+                label = "显示在其他应用上层",
+                detail = "用于展示可拖动的工时卡片",
+                granted = state.overlayPermission,
+                grantedText = "已允许"
+            )
+            ThinDivider()
+            PermissionRow(
+                label = "捕获屏幕",
+                detail = "由系统弹窗按次授权，只用于本地识别",
+                granted = running || paused,
+                grantedText = "本次已授权",
+                deniedText = "未授权"
+            )
+            ThinDivider()
+            PermissionRow(
+                label = "通知",
+                detail = "显示运行状态与暂停、隐藏、停止操作",
+                granted = state.notificationPermission,
+                grantedText = "已允许",
+                deniedText = "未允许"
+            )
+            ThinDivider()
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("前台识别服务", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text(
+                        when {
+                            running && recognition.overlayHidden -> "服务正在运行，悬浮窗已隐藏"
+                            running -> "服务正在运行"
+                            paused -> "服务仍在，识别暂停"
+                            recognition.status == RecognitionStatus.STARTING -> "正在启动服务"
+                            else -> "服务未运行"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                Text(
+                    if (active) "运行中" else "未运行",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (active) com.timeprice.app.ui.theme.Good else Muted
+                )
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+
+        if (!active) {
+            PrimaryAction(
+                text = if (recognition.status == RecognitionStatus.WAITING_PERMISSION) "继续授权并开启" else "开启自动识别",
+                onClick = onEnableRecognition,
+                modifier = Modifier.fillMaxWidth().testTag("service_enable")
+            )
+            if (recognition.status == RecognitionStatus.WAITING_PERMISSION || recognition.status == RecognitionStatus.ERROR) {
+                Spacer(Modifier.height(9.dp))
+                SecondaryAction(text = "停止并清除当前状态", onClick = onStopRecognition, modifier = Modifier.fillMaxWidth())
+            }
+        } else {
+            PrimaryAction(
+                text = if (paused) "继续识别" else "暂停识别",
+                onClick = if (paused) onResumeRecognition else onPauseRecognition,
+                modifier = Modifier.fillMaxWidth().testTag("service_pause_toggle")
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SecondaryAction(
+                    text = if (recognition.overlayHidden) "重新显示卡片" else "暂时隐藏卡片",
+                    onClick = if (recognition.overlayHidden) onShowOverlay else onHideOverlay,
+                    modifier = Modifier.weight(1f).testTag("service_hide_toggle")
+                )
+                SecondaryAction(
+                    text = "停止识别",
+                    onClick = onStopRecognition,
+                    modifier = Modifier.weight(1f).testTag("service_stop"),
+                    contentColor = Danger
+                )
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+
+        CardSurface(
+            color = GoldSoft.copy(alpha = 0.55f),
+            borderColor = Gold.copy(alpha = 0.32f),
+            corner = 20.dp,
+            contentPadding = PaddingValues(17.dp)
+        ) {
+            Text("关于截屏与隐私", style = MaterialTheme.typography.titleMedium, color = Ink)
+            Text(
+                "只有你主动开启并由系统确认后，应用才读取屏幕。画面在内存中识别，不保存截图、不上传。停止或会话被系统结束时，会释放捕获与悬浮窗；再次使用需要重新授权。",
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+                modifier = Modifier.padding(top = 5.dp)
+            )
+        }
+        Spacer(Modifier.height(15.dp))
+        Text(
+            "遇到禁止截屏的页面，应用会停止识别并提示，不尝试绕过系统保护。自动识别无法保证每个购物页面都能找到价格。",
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+        )
+        Spacer(Modifier.height(26.dp))
+    }
+}
+
+@Composable
+private fun PermissionRow(
+    label: String,
+    detail: String,
+    granted: Boolean,
+    grantedText: String,
+    deniedText: String = "未授权"
+) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.titleMedium, color = Ink)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 1.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            if (granted) grantedText else deniedText,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (granted) com.timeprice.app.ui.theme.Good else Danger,
+            modifier = Modifier
+                .background(if (granted) GoodSoft else Color(0xFFFFE9E3), RoundedCornerShape(50))
+                .padding(horizontal = 10.dp, vertical = 5.dp)
+        )
+    }
+}

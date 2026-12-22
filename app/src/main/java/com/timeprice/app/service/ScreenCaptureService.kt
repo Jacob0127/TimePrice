@@ -1,0 +1,863 @@
+package com.timeprice.app.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Point
+import android.graphics.RectF
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.Image
+import android.media.ImageReader
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import android.os.SystemClock
+import android.provider.Settings
+import android.util.DisplayMetrics
+import android.util.Log
+import android.view.WindowManager
+import com.timeprice.app.MainActivity
+import com.timeprice.app.R
+import com.timeprice.app.TimePriceApplication
+import com.timeprice.app.data.AppRepository
+import com.timeprice.app.domain.calculator.WorkTimeCalculator
+import com.timeprice.app.domain.model.DisplayMode
+import com.timeprice.app.domain.model.HistoryRecord
+import com.timeprice.app.domain.model.RecognitionStatus
+import com.timeprice.app.domain.model.RecognitionUiState
+import com.timeprice.app.domain.parser.Bounds
+import com.timeprice.app.domain.parser.PriceDebouncer
+import com.timeprice.app.domain.parser.PriceOutcome
+import com.timeprice.app.domain.parser.PriceOutcomeType
+import com.timeprice.app.domain.parser.PriceParser
+import com.timeprice.app.recognition.LumaChangeDetector
+import com.timeprice.app.recognition.OcrEngine
+import com.timeprice.app.recognition.ScreenChange
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.max
+import kotlin.math.min
+
+class ScreenCaptureService : Service(), OverlayController.Listener {
+    private lateinit var repository: AppRepository
+    private lateinit var frameThread: HandlerThread
+    private lateinit var frameHandler: Handler
+    private lateinit var ocrEngine: OcrEngine
+    private lateinit var overlay: OverlayController
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val processing = AtomicBoolean(false)
+    private val detector = LumaChangeDetector()
+    private val debouncer = PriceDebouncer()
+    private val parser = PriceParser
+
+    private var notificationManager: NotificationManager? = null
+    private var foregroundStarted = false
+    private var terminating = false
+    private var capturePaused = false
+    @Volatile private var overlayHidden = false
+    @Volatile private var captureGeneration = 0
+    @Volatile private var awaitingConfirmation = true
+    @Volatile private var currentPageRecorded = false
+    @Volatile private var lastPrice: Double? = null
+    @Volatile private var lastCaptureAt = 0L
+    @Volatile private var nextAllowedAt = 0L
+    @Volatile private var failureStreak = 0
+    private var lastHistoryAt = 0L
+    private var lastHistoryKey: String? = null
+
+    private var mediaProjection: MediaProjection? = null
+    private var projectionCallback: MediaProjection.Callback? = null
+    private var virtualDisplay: VirtualDisplay? = null
+    private var imageReader: ImageReader? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        repository = (application as TimePriceApplication).repository
+        frameThread = HandlerThread("TimePriceFrames").also { it.start() }
+        frameHandler = Handler(frameThread.looper)
+        ocrEngine = OcrEngine()
+        notificationManager = getSystemService(NotificationManager::class.java)
+        createNotificationChannel()
+        val prefs = repository.preferences.value
+        overlay = OverlayController(this, prefs.overlayX, prefs.overlayY, this)
+        overlay.updateAppearance(prefs.overlayOpacity, prefs.displayMode)
+
+        serviceScope.launch {
+            repository.preferences.collectLatest { latest ->
+                overlay.updateAppearance(latest.overlayOpacity, latest.displayMode)
+            }
+        }
+        serviceScope.launch {
+            repository.settings.collectLatest { settings ->
+                val price = lastPrice
+                if (price != null && !capturePaused && !overlayHidden &&
+                    repository.recognition.value.status == RecognitionStatus.RUNNING
+                ) {
+                    overlay.showPrice(price, settings)
+                    refreshActiveMinutes()
+                }
+            }
+        }
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_START -> startProjection(intent)
+            ACTION_PAUSE -> pauseRecognition()
+            ACTION_RESUME -> resumeRecognition()
+            ACTION_HIDE -> hideOverlay()
+            ACTION_SHOW -> showOverlay()
+            ACTION_STOP -> stopFromUser()
+            else -> Unit
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun startProjection(intent: Intent) {
+        terminating = false
+        ensureForeground("正在准备屏幕识别")
+        if (!Settings.canDrawOverlays(this)) {
+            failBeforeStart("未授予悬浮窗权限，识别没有启动")
+            return
+        }
+        val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
+        val resultData: Intent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(EXTRA_RESULT_DATA)
+        }
+        if (resultCode != android.app.Activity.RESULT_OK || resultData == null) {
+            failBeforeStart("未获得屏幕捕获授权，识别没有启动")
+            return
+        }
+
+        releaseCapture(stopProjection = true)
+        captureGeneration += 1
+        val generation = captureGeneration
+        capturePaused = false
+        overlayHidden = false
+        lastPrice = null
+        awaitingConfirmation = true
+        currentPageRecorded = false
+        failureStreak = 0
+        nextAllowedAt = 0L
+        detector.reset()
+        debouncer.reset()
+        overlay.showSearching()
+        if (!overlay.attach()) {
+            failBeforeStart("无法显示悬浮卡片，请检查悬浮窗权限")
+            return
+        }
+        val prefs = repository.preferences.value
+        overlay.updateAppearance(prefs.overlayOpacity, prefs.displayMode)
+        repository.updatePreferences {
+            it.copy(autoRecognition = true, notificationAsked = true)
+        }
+        repository.setRecognition(
+            RecognitionUiState(
+                status = RecognitionStatus.RUNNING,
+                message = "正在识别价格，请停留在商品详情页",
+                overlayAttached = true
+            )
+        )
+        updateNotification()
+
+        try {
+            val manager = getSystemService(MediaProjectionManager::class.java)
+            val projection = manager.getMediaProjection(resultCode, resultData)
+            if (projection == null) {
+                failRunningSession("屏幕捕获授权无效，请重新授权")
+                return
+            }
+            val size = screenSize()
+            val density = resources.displayMetrics.densityDpi
+            val reader = ImageReader.newInstance(size.x, size.y, android.graphics.PixelFormat.RGBA_8888, 2)
+            val callback = object : MediaProjection.Callback() {
+                override fun onStop() {
+                    serviceScope.launch {
+                        if (mediaProjection === projection) {
+                            handleSystemProjectionStop()
+                        }
+                    }
+                }
+            }
+            projection.registerCallback(callback, frameHandler)
+            mediaProjection = projection
+            projectionCallback = callback
+            imageReader = reader
+            reader.setOnImageAvailableListener({ imageProvider ->
+                onFrameAvailable(imageProvider, generation)
+            }, frameHandler)
+            virtualDisplay = projection.createVirtualDisplay(
+                "TimePriceCapture",
+                size.x,
+                size.y,
+                density,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                reader.surface,
+                null,
+                frameHandler
+            )
+            lastCaptureAt = SystemClock.elapsedRealtime()
+            repository.updateRecognition {
+                it.copy(
+                    status = RecognitionStatus.RUNNING,
+                    message = "正在识别价格，请停留在商品详情页",
+                    activePrice = null,
+                    activeProduct = null,
+                    activeWorkMinutes = null,
+                    overlayHidden = false,
+                    overlayAttached = true
+                )
+            }
+            updateNotification()
+        } catch (error: SecurityException) {
+            Log.w(TAG, "MediaProjection was refused by the platform", error)
+            failRunningSession("系统拒绝了屏幕捕获，请重新开启并授权")
+        } catch (error: IllegalStateException) {
+            Log.w(TAG, "Unable to start screen capture", error)
+            failRunningSession("屏幕捕获启动失败，请稍后重试")
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "Unable to start screen capture", error)
+            failRunningSession("屏幕捕获启动失败，请稍后重试")
+        }
+    }
+
+    private fun onFrameAvailable(provider: ImageReader, generation: Int) {
+        if (generation != captureGeneration || capturePaused || overlayHidden) {
+            runCatching { provider.acquireLatestImage()?.close() }
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        val interval = repository.preferences.value.recognitionIntervalMs
+        if (now < nextAllowedAt || now - lastCaptureAt < interval) {
+            runCatching { provider.acquireLatestImage()?.close() }
+            return
+        }
+        if (!processing.compareAndSet(false, true)) {
+            runCatching { provider.acquireLatestImage()?.close() }
+            return
+        }
+        val image = runCatching { provider.acquireLatestImage() }.getOrNull()
+        if (image == null) {
+            processing.set(false)
+            return
+        }
+        val bitmap = try {
+            copyImage(image)
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "Unable to copy captured frame", error)
+            null
+        } finally {
+            runCatching { image.close() }
+        }
+        if (bitmap == null) {
+            processing.set(false)
+            return
+        }
+        lastCaptureAt = now
+        val maskedBounds = overlay.boundsOnScreen()
+        serviceScope.launch(Dispatchers.Default) {
+            try {
+                processFrame(bitmap, generation, maskedBounds)
+            } finally {
+                if (!bitmap.isRecycled) bitmap.recycle()
+                processing.set(false)
+            }
+        }
+    }
+
+    private fun copyImage(image: Image): Bitmap? {
+        val plane = image.planes.firstOrNull() ?: return null
+        val buffer = plane.buffer
+        val pixelStride = plane.pixelStride
+        val rowStride = plane.rowStride
+        if (pixelStride <= 0 || rowStride <= 0) return null
+        val paddedWidth = rowStride / pixelStride
+        val padded = Bitmap.createBitmap(paddedWidth, image.height, Bitmap.Config.ARGB_8888)
+        buffer.rewind()
+        padded.copyPixelsFromBuffer(buffer)
+        val cropped = if (paddedWidth == image.width) padded
+        else Bitmap.createBitmap(padded, 0, 0, image.width, image.height).also { padded.recycle() }
+        val longest = max(cropped.width, cropped.height)
+        if (longest <= MAX_OCR_EDGE) return cropped
+        val ratio = MAX_OCR_EDGE.toFloat() / longest
+        val scaled = Bitmap.createScaledBitmap(
+            cropped,
+            (cropped.width * ratio).toInt().coerceAtLeast(1),
+            (cropped.height * ratio).toInt().coerceAtLeast(1),
+            true
+        )
+        if (scaled !== cropped) cropped.recycle()
+        return scaled
+    }
+
+    private suspend fun processFrame(bitmap: Bitmap, generation: Int, overlayBounds: Bounds?) {
+        try {
+            if (generation != captureGeneration || capturePaused || overlayHidden) return
+            val change = detector.observe(LumaChangeDetector.sample(bitmap))
+            val mustConfirm = awaitingConfirmation
+            if (change == ScreenChange.SAME && !mustConfirm) return
+
+            if (change == ScreenChange.CHANGED || change == ScreenChange.FIRST) {
+                debouncer.reset()
+                awaitingConfirmation = true
+                currentPageRecorded = false
+                withContext(Dispatchers.Main.immediate) {
+                    if (generation == captureGeneration && !capturePaused && !overlayHidden &&
+                        repository.recognition.value.status == RecognitionStatus.RUNNING
+                    ) {
+                        lastPrice = null
+                        overlay.showSearching()
+                        repository.updateRecognition {
+                            it.copy(
+                                status = RecognitionStatus.RUNNING,
+                                message = "画面有变化，正在确认当前价格",
+                                activePrice = null,
+                                activeProduct = null,
+                                activeWorkMinutes = null
+                            )
+                        }
+                        updateNotification()
+                    }
+                }
+            }
+
+            maskOverlay(bitmap, overlayBounds)
+            val blocks = ocrEngine.recognize(bitmap)
+            if (generation != captureGeneration || capturePaused || overlayHidden) return
+            val outcome = parser.parse(blocks, bitmap.width, bitmap.height)
+            val update = debouncer.submit(outcome)
+            when {
+                update.committed != null -> {
+                    awaitingConfirmation = false
+                    withContext(Dispatchers.Main.immediate) {
+                        handleCommitted(outcome, generation)
+                    }
+                }
+                update.pendingConfirmation -> {
+                    awaitingConfirmation = true
+                    withContext(Dispatchers.Main.immediate) {
+                        if (generation == captureGeneration && !capturePaused && !overlayHidden &&
+                            repository.recognition.value.status == RecognitionStatus.RUNNING
+                        ) {
+                            lastPrice = null
+                            overlay.showSearching()
+                            repository.updateRecognition {
+                                it.copy(
+                                    message = if (outcome.type == PriceOutcomeType.PRICE) "正在确认价格，请保持页面稳定"
+                                    else "正在检查当前画面",
+                                    activePrice = null,
+                                    activeWorkMinutes = null
+                                )
+                            }
+                            updateNotification()
+                        }
+                    }
+                }
+                else -> awaitingConfirmation = false
+            }
+            failureStreak = 0
+            if (outcome.type != PriceOutcomeType.PRICE) {
+                nextAllowedAt = SystemClock.elapsedRealtime() + max(repository.preferences.value.recognitionIntervalMs, 2500)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "OCR pass failed", error)
+            failureStreak += 1
+            val base = repository.preferences.value.recognitionIntervalMs.toLong()
+            val backoff = min(15000L, base * (1L shl min(failureStreak - 1, 4)))
+            nextAllowedAt = SystemClock.elapsedRealtime() + backoff
+            awaitingConfirmation = true
+            withContext(Dispatchers.Main.immediate) {
+                if (generation == captureGeneration && !capturePaused && !overlayHidden &&
+                    repository.recognition.value.status == RecognitionStatus.RUNNING
+                ) {
+                    repository.updateRecognition {
+                        it.copy(message = "暂时无法识别，稍后自动重试", activePrice = null, activeWorkMinutes = null)
+                    }
+                    if (failureStreak >= 2) overlay.showUnknown()
+                    updateNotification()
+                }
+            }
+        }
+    }
+
+    private suspend fun handleCommitted(outcome: PriceOutcome, generation: Int) {
+        if (generation != captureGeneration || capturePaused || overlayHidden ||
+            repository.recognition.value.status != RecognitionStatus.RUNNING
+        ) return
+        if (outcome.type != PriceOutcomeType.PRICE || outcome.price == null) {
+            lastPrice = null
+            overlay.showUnknown()
+            repository.updateRecognition {
+                it.copy(
+                    message = if (outcome.type == PriceOutcomeType.UNCERTAIN) "多个价格无法确定，暂不换算"
+                    else "暂未识别到可靠价格",
+                    activePrice = null,
+                    activeProduct = null,
+                    activeWorkMinutes = null,
+                    overlayAttached = overlay.isAttached
+                )
+            }
+            currentPageRecorded = true
+            updateNotification()
+            return
+        }
+        val price = outcome.price
+        val settings = repository.settings.value
+        val calculation = WorkTimeCalculator.calculate(price, settings)
+        lastPrice = price
+        overlay.showPrice(price, settings)
+        repository.updateRecognition {
+            it.copy(
+                status = RecognitionStatus.RUNNING,
+                message = "已识别当前售价，换算结果已更新",
+                activePrice = price,
+                activeProduct = outcome.productName,
+                activeWorkMinutes = calculation.roundedMinutes,
+                overlayAttached = overlay.isAttached,
+                overlayHidden = false
+            )
+        }
+        updateNotification()
+        if (!currentPageRecorded && repository.preferences.value.historyEnabled) {
+            currentPageRecorded = true
+            val now = System.currentTimeMillis()
+            val key = PriceDebouncer.keyOf(outcome) + "|" + outcome.productName.orEmpty()
+            if (key != lastHistoryKey || now - lastHistoryAt > DUPLICATE_HISTORY_WINDOW_MS) {
+                lastHistoryKey = key
+                lastHistoryAt = now
+                val record = HistoryRecord(
+                    productName = outcome.productName ?: "",
+                    price = price,
+                    workMinutes = calculation.roundedMinutes,
+                    sourceApp = "当前屏幕",
+                    recognizedAt = now
+                )
+                withContext(Dispatchers.IO) { repository.addHistory(record) }
+            }
+        }
+    }
+
+    private fun maskOverlay(bitmap: Bitmap, bounds: Bounds?) {
+        if (bounds == null) return
+        val screen = screenSize()
+        val scaleX = bitmap.width.toFloat() / max(1, screen.x)
+        val scaleY = bitmap.height.toFloat() / max(1, screen.y)
+        val left = (bounds.left - 4) * scaleX
+        val top = (bounds.top - 4) * scaleY
+        val right = (bounds.right + 4) * scaleX
+        val bottom = (bounds.bottom + 4) * scaleY
+        val canvas = Canvas(bitmap)
+        val paint = Paint().apply {
+            color = Color.BLACK
+            style = Paint.Style.FILL
+        }
+        canvas.drawRect(
+            RectF(max(0f, left), max(0f, top), min(bitmap.width.toFloat(), right), min(bitmap.height.toFloat(), bottom)),
+            paint
+        )
+    }
+
+    private fun pauseRecognition() {
+        if (mediaProjection == null || repository.recognition.value.status != RecognitionStatus.RUNNING) return
+        capturePaused = true
+        awaitingConfirmation = true
+        detector.reset()
+        debouncer.reset()
+        if (!overlayHidden) overlay.showPaused()
+        repository.updateRecognition {
+            it.copy(
+                status = RecognitionStatus.PAUSED,
+                message = "识别已暂停，悬浮结果停止更新",
+                overlayAttached = overlay.isAttached
+            )
+        }
+        updateNotification()
+    }
+
+    private fun resumeRecognition() {
+        if (mediaProjection == null || repository.recognition.value.status != RecognitionStatus.PAUSED) return
+        capturePaused = false
+        awaitingConfirmation = true
+        detector.reset()
+        debouncer.reset()
+        failureStreak = 0
+        nextAllowedAt = 0L
+        lastCaptureAt = 0L
+        lastPrice = null
+        if (overlayHidden) {
+            repository.updateRecognition {
+                it.copy(
+                    status = RecognitionStatus.RUNNING,
+                    message = "悬浮窗已隐藏，识别服务继续运行",
+                    activePrice = null,
+                    activeProduct = null,
+                    activeWorkMinutes = null,
+                    overlayHidden = true,
+                    overlayAttached = false
+                )
+            }
+        } else {
+            overlay.showSearching()
+            repository.updateRecognition {
+                it.copy(
+                    status = RecognitionStatus.RUNNING,
+                    message = "已恢复识别，正在确认当前价格",
+                    activePrice = null,
+                    activeProduct = null,
+                    activeWorkMinutes = null,
+                    overlayHidden = false,
+                    overlayAttached = overlay.isAttached
+                )
+            }
+        }
+        updateNotification()
+    }
+
+    private fun hideOverlay() {
+        val current = repository.recognition.value.status
+        if (current != RecognitionStatus.RUNNING && current != RecognitionStatus.PAUSED) return
+        overlayHidden = true
+        overlay.detach()
+        detector.reset()
+        debouncer.reset()
+        lastPrice = null
+        awaitingConfirmation = true
+        repository.updateRecognition {
+            it.copy(
+                message = if (it.status == RecognitionStatus.PAUSED) "已暂停，悬浮窗已隐藏"
+                else "悬浮窗已隐藏，后台服务继续运行",
+                activePrice = null,
+                activeProduct = null,
+                activeWorkMinutes = null,
+                overlayHidden = true,
+                overlayAttached = false
+            )
+        }
+        updateNotification()
+    }
+
+    private fun showOverlay() {
+        val current = repository.recognition.value.status
+        if (current != RecognitionStatus.RUNNING && current != RecognitionStatus.PAUSED) return
+        if (!Settings.canDrawOverlays(this)) {
+            repository.updateRecognition { it.copy(message = "悬浮窗权限已被撤销，请重新授权") }
+            updateNotification()
+            return
+        }
+        overlayHidden = false
+        val prefs = repository.preferences.value
+        overlay.updateAppearance(prefs.overlayOpacity, prefs.displayMode)
+        if (!overlay.attach()) {
+            overlayHidden = true
+            repository.updateRecognition { it.copy(message = "暂时无法显示悬浮卡片，请检查权限") }
+            updateNotification()
+            return
+        }
+        detector.reset()
+        debouncer.reset()
+        awaitingConfirmation = true
+        lastPrice = null
+        failureStreak = 0
+        nextAllowedAt = 0L
+        lastCaptureAt = 0L
+        if (current == RecognitionStatus.PAUSED) {
+            overlay.showPaused()
+            repository.updateRecognition {
+                it.copy(message = "已暂停，悬浮卡片已重新显示", overlayHidden = false, overlayAttached = true)
+            }
+        } else {
+            overlay.showSearching()
+            repository.updateRecognition {
+                it.copy(
+                    message = "悬浮卡片已显示，正在重新确认价格",
+                    activePrice = null,
+                    activeProduct = null,
+                    activeWorkMinutes = null,
+                    overlayHidden = false,
+                    overlayAttached = true
+                )
+            }
+        }
+        updateNotification()
+    }
+
+    private fun refreshActiveMinutes() {
+        val price = lastPrice ?: return
+        val calc = WorkTimeCalculator.calculate(price, repository.settings.value)
+        repository.updateRecognition { it.copy(activeWorkMinutes = calc.roundedMinutes) }
+    }
+
+    private fun stopFromUser() {
+        terminating = true
+        capturePaused = true
+        captureGeneration += 1
+        releaseCapture(stopProjection = true)
+        overlay.detach()
+        overlayHidden = false
+        lastPrice = null
+        repository.updatePreferences { it.copy(autoRecognition = false) }
+        repository.setRecognition(RecognitionUiState(message = "自动识别已停止"))
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        foregroundStarted = false
+        stopSelf()
+    }
+
+    private fun handleSystemProjectionStop() {
+        if (terminating) return
+        terminating = true
+        capturePaused = true
+        captureGeneration += 1
+        releaseCapture(stopProjection = false)
+        overlay.detach()
+        overlayHidden = false
+        lastPrice = null
+        repository.updatePreferences { it.copy(autoRecognition = false) }
+        repository.setRecognition(
+            RecognitionUiState(
+                status = RecognitionStatus.ERROR,
+                message = "屏幕捕获已被系统停止，请重新开启并授权",
+                overlayHidden = false,
+                overlayAttached = false
+            )
+        )
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        foregroundStarted = false
+        stopSelf()
+    }
+
+    private fun failBeforeStart(message: String) {
+        terminating = true
+        repository.updatePreferences { it.copy(autoRecognition = false) }
+        repository.setRecognition(RecognitionUiState(status = RecognitionStatus.ERROR, message = message))
+        updateNotification()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        foregroundStarted = false
+        stopSelf()
+    }
+
+    private fun failRunningSession(message: String) {
+        terminating = true
+        capturePaused = true
+        captureGeneration += 1
+        releaseCapture(stopProjection = true)
+        overlay.detach()
+        repository.updatePreferences { it.copy(autoRecognition = false) }
+        repository.setRecognition(RecognitionUiState(status = RecognitionStatus.ERROR, message = message))
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        foregroundStarted = false
+        stopSelf()
+    }
+
+    private fun releaseCapture(stopProjection: Boolean) {
+        val projection = mediaProjection
+        val callback = projectionCallback
+        val reader = imageReader
+        val display = virtualDisplay
+        mediaProjection = null
+        projectionCallback = null
+        imageReader = null
+        virtualDisplay = null
+        runCatching { reader?.setOnImageAvailableListener(null, null) }
+        runCatching { display?.release() }
+        runCatching { reader?.close() }
+        if (projection != null && callback != null) runCatching { projection.unregisterCallback(callback) }
+        if (stopProjection) runCatching { projection?.stop() }
+    }
+
+    override fun onDestroy() {
+        captureGeneration += 1
+        capturePaused = true
+        val active = repository.recognition.value.status
+        if (!terminating && active != RecognitionStatus.IDLE) {
+            repository.updatePreferences { it.copy(autoRecognition = false) }
+            repository.setRecognition(
+                RecognitionUiState(
+                    status = RecognitionStatus.ERROR,
+                    message = "识别服务意外停止，请重新开启并授权"
+                )
+            )
+        }
+        releaseCapture(stopProjection = true)
+        overlay.detach()
+        runCatching { serviceScope.cancel() }
+        runCatching { ocrEngine.close() }
+        runCatching { frameThread.quitSafely() }
+        super.onDestroy()
+    }
+
+    private fun screenSize(): Point {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
+            Point(bounds.width(), bounds.height())
+        } else {
+            val metrics = DisplayMetrics()
+            @Suppress("DEPRECATION")
+            (getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
+            Point(metrics.widthPixels, metrics.heightPixels)
+        }
+    }
+
+    private fun ensureForeground(message: String) {
+        val notification = buildNotification(message)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+        foregroundStarted = true
+    }
+
+    private fun updateNotification() {
+        if (!foregroundStarted) return
+        runCatching { notificationManager?.notify(NOTIFICATION_ID, buildNotification(notificationText())) }
+    }
+
+    private fun notificationText(): String {
+        val state = repository.recognition.value
+        val price = state.activePrice
+        val minutes = state.activeWorkMinutes
+        val summary = if (price != null && minutes != null) {
+            WorkTimeCalculator.formatCurrency(price) + " ≈ " + WorkTimeCalculator.formatDuration(minutes)
+        } else {
+            state.message
+        }
+        return when (state.status) {
+            RecognitionStatus.PAUSED ->
+                if (price != null && minutes != null) "已暂停 · " + summary else "已暂停 · 点击继续恢复识别"
+            RecognitionStatus.RUNNING ->
+                if (state.overlayHidden) "悬浮窗已隐藏 · 服务继续运行" else summary
+            else -> summary
+        }
+    }
+
+    private fun buildNotification(text: String): Notification {
+        val state = repository.recognition.value
+        val status = state.status
+        val toggleAction = if (status == RecognitionStatus.PAUSED) ACTION_RESUME else ACTION_PAUSE
+        val toggleLabel = if (status == RecognitionStatus.PAUSED) "继续" else "暂停"
+        val hideAction = if (state.overlayHidden) ACTION_SHOW else ACTION_HIDE
+        val hideLabel = if (state.overlayHidden) "显示卡片" else "隐藏"
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL_ID)
+        else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+        val openIntent = PendingIntent.getActivity(
+            this,
+            1,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        @Suppress("DEPRECATION")
+        builder.setSmallIcon(R.drawable.ic_stat_timeprice)
+            .setContentTitle("时价正在运行")
+            .setContentText(text)
+            .setContentIntent(openIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(Notification.CATEGORY_SERVICE)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .addAction(action(toggleAction, toggleLabel))
+            .addAction(action(hideAction, hideLabel))
+            .addAction(action(ACTION_STOP, "停止"))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+        }
+        return builder.build()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun action(action: String, title: String): Notification.Action {
+        val intent = Intent(this, ScreenCaptureService::class.java).setAction(action)
+        val pending = PendingIntent.getService(
+            this,
+            action.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return Notification.Action.Builder(R.drawable.ic_stat_timeprice, title, pending).build()
+    }
+
+    private fun createNotificationChannel() {
+        val channel = NotificationChannel(CHANNEL_ID, "识别服务状态", NotificationManager.IMPORTANCE_LOW).apply {
+            description = "显示时价自动识别是否正在运行，并提供暂停和停止操作"
+            setShowBadge(false)
+        }
+        notificationManager?.createNotificationChannel(channel)
+    }
+
+    override fun onPauseToggle() {
+        if (repository.recognition.value.status == RecognitionStatus.PAUSED) resumeRecognition()
+        else pauseRecognition()
+    }
+
+    override fun onHide() = hideOverlay()
+
+    override fun onClose() = stopFromUser()
+
+    override fun onDisplayModeToggle() {
+        repository.updatePreferences {
+            it.copy(displayMode = if (it.displayMode == DisplayMode.WORK_TIME) DisplayMode.WORK_DAYS else DisplayMode.WORK_TIME)
+        }
+    }
+
+    override fun onPositionChanged(x: Int, y: Int) {
+        repository.updatePreferences { it.copy(overlayX = x, overlayY = y) }
+    }
+
+    companion object {
+        private const val TAG = "TimePriceService"
+        private const val CHANNEL_ID = "timeprice_recognition"
+        private const val NOTIFICATION_ID = 2101
+        private const val MAX_OCR_EDGE = 1600
+        private const val DUPLICATE_HISTORY_WINDOW_MS = 15_000L
+        const val ACTION_START = "com.timeprice.app.action.START_RECOGNITION"
+        const val ACTION_PAUSE = "com.timeprice.app.action.PAUSE_RECOGNITION"
+        const val ACTION_RESUME = "com.timeprice.app.action.RESUME_RECOGNITION"
+        const val ACTION_HIDE = "com.timeprice.app.action.HIDE_OVERLAY"
+        const val ACTION_SHOW = "com.timeprice.app.action.SHOW_OVERLAY"
+        const val ACTION_STOP = "com.timeprice.app.action.STOP_RECOGNITION"
+        const val EXTRA_RESULT_CODE = "projection_result_code"
+        const val EXTRA_RESULT_DATA = "projection_result_data"
+
+        fun startIntent(context: Context, resultCode: Int, data: Intent): Intent =
+            Intent(context, ScreenCaptureService::class.java)
+                .setAction(ACTION_START)
+                .putExtra(EXTRA_RESULT_CODE, resultCode)
+                .putExtra(EXTRA_RESULT_DATA, data)
+
+        fun commandIntent(context: Context, action: String): Intent =
+            Intent(context, ScreenCaptureService::class.java).setAction(action)
+
+        fun dispatchCommand(context: Context, action: String) {
+            runCatching { context.startService(commandIntent(context, action)) }
+        }
+    }
+}
