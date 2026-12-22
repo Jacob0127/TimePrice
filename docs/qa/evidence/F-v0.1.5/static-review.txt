@@ -1,0 +1,13 @@
+TimePrice v0.1.5 R6 独立证据摘要
+候选：artifacts/TimePrice-v0.1.5-debug.apk；57,072,430 bytes；SHA-256 9f01850a4c18f10dd3163634a005dd6ab04c8f3ad7a0cea716d679f8783e04e8。
+源码ce75bbff7149d577bb8fe4f83403d68967ae4035；交付5fbcf313d72465d5d49fb22a1694be1c13ac2bb7；main=origin/main；production..delivery app/config diff为空。
+版本/签名/权限：versionCode6/versionName0.1.5；apksigner Verifies v2/1 signer，证书SHA-256 a17a5fbc…327285；权限与v0.1.4相同，无INTERNET/ACCESS_NETWORK_STATE/存储/通讯录/录音；542归档条目。
+独立clean重建：git archive ce75bbf导出54文件到全新docs/qa/verification/rebuild-R6-ce75bbf；JDK21/ANDROID_HOME D:\SDK/Gradle wrapper :app:testDebugUnitTest :app:assembleDebug --offline --no-daemon；44任务实际执行，BUILD SUCCESSFUL约1m14s；重建57072430 bytes / 9f01850a…e04e8与交付完全一致。工程师JUnit81项0失败0跳过（HistoryWriteGate7、PriceDebouncer5、PriceParserRegressionR4ProductNameTest10等）。
+独立夹具：FunctionalHarness44/44；AdversarialProbe退出0全部预期；RegressionProbeR2 80/80；R3FixtureProbe8/8；R4StateProbe16/16；R5ProductNameProbe5/5；新增R6FeatureProbe17/17。全部链接隔离重建产物实际运行。
+R6新增逻辑独立探针：
+- 标签混淆清洗：同行“商品各祢:静音保温杯”“商品各称：静音保温杯”“商品称:静音保温杯”“商品各名称：静音保温杯”均PRICE680 productName静音保温杯；拆块标签“商品各祢：/商品各称:/商品称：”+静音保温杯均重建正确；“商品推荐:静音保温杯”不被当标签，productName=null。
+- PriceDebouncer：同价空名连续两次先提交空名；随后可信名连续两次提交并committedKey=price:680|name:静音保温杯；之后空名观测返回no commit且不降级/不清pending；可信名修正静音保温杯 Pro连续两次提交；新价格100空名仍可正常确认。
+- HistoryWriteGate.decide：rev5 price680空名→INSERT；同名同价可信名→UPDATE_NAME；重复同名→IGNORE；随后空名→IGNORE不降级；可信名修正→UPDATE_NAME、重复IGNORE；新revision或新price→INSERT；reset后→INSERT。旧shouldRecord兼容R4StateProbe16/16仍通过。
+源码/数据：PriceParser允许短“商品+易混字”前缀仅后接明确冒号；explicit inline/split重建及噪声过滤。PriceDebouncer把price与可信name纳入identity，空名不回退已确认可信名。HistoryWriteGate返回IGNORE/INSERT/UPDATE_NAME；服务保留activeHistoryRowId，UPDATE_NAME调用repository.updateHistoryProductName→SQLite按id更新product_name，不新增行。无假OCR/固定价格/旧来源占位。
+APK进入：重建哈希与交付一致；dex检出HistoryWriteGate/HistoryWriteAction/UPDATE_NAME/decide/priceKeyOf/updateProductName/updateHistoryProductName及商品名称标记，未检出当前屏幕/fakeocr。真实ML Kit最终标签混淆/干扰/低价回归由设备同事R6完成，本证据不等同设备运行。
+
