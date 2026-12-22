@@ -1,0 +1,3 @@
+artifact entries=541 rebuild entries=541
+DIFF_CONTENT classes10.dex artifactLen=118760 artifactComp=51816 rebuildLen=118760 rebuildComp=51819 artifactHash=5B0D9463D8CC rebuildHash=CD2D9E62504C
+DIFF_CONTENT classes5.dex artifactLen=302508 artifactComp=127582 rebuildLen=302640 rebuildComp=127695 artifactHash=B476BECF445D rebuildHash=66CBDCAAC975

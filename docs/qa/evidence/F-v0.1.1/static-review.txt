@@ -1,0 +1,37 @@
+TimePrice v0.1.1 独立静态回归记录
+被测交付 APK：artifacts/TimePrice-v0.1.1-debug.apk
+交付大小：57,167,227 bytes
+交付 SHA-256：4f8f5ede1a51288b900f0774e1369ed4634da76e400ac5e06dfce3e435eb768b
+源码/候选提交：9c145613c75e10cec88b9ef9eb8895adae65ed38（HEAD=origin/main）
+测试时工作区：clean
+
+一、包身份/签名/权限
+- apksigner：Verifies；APK Signature Scheme v2=true；1 signer Android Debug RSA2048；证书 SHA-256 a17a5fbcd68fd9495ff1976c90890126f4d41fd9835d0023bd67fd4365327285，与 v0.1.0 相同。见 apksigner-verify.txt。
+- aapt2 badging：package com.timeprice.app；versionCode=2；versionName=0.1.1；minSdk26；targetSdk36；label时价；launcher MainActivity。见 aapt2-badging.txt。
+- aapt2 permissions：SYSTEM_ALERT_WINDOW、FOREGROUND_SERVICE、FOREGROUND_SERVICE_MEDIA_PROJECTION、POST_NOTIFICATIONS、PACKAGE_USAGE_STATS、AndroidX DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION；无 INTERNET/ACCESS_NETWORK_STATE/存储/通讯录等。相比 v0.1.0 仅新增 PACKAGE_USAGE_STATS。见 aapt2-permissions.txt、aapt2-manifest-tree.txt。
+
+二、BUG-F-004 来源应用静态追踪
+- app/src/main/java/com/timeprice/app/recognition/SourceAppResolver.kt 为新增真实实现，不是硬编码标签：
+  * hasUsageAccess 使用 AppOpsManager.checkOpNoThrow(OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)==MODE_ALLOWED，异常回退 false。
+  * resolve 首先检查 hasUsageAccess，不满足直接返回 domain.model.SOURCE_UNAVAILABLE（来源未授权）。
+  * 授权后通过标准 UsageStatsManager.queryEvents 最近10分钟扫描 ACTIVITY_RESUMED（API>=29；旧API MOVE_TO_FOREGROUND），取最新时间戳包名。
+  * 无事件流时回退标准 queryUsageStats INTERVAL_DAILY 最近24小时 lastTimeUsed 最大项。
+  * 通过 PackageManager.getApplicationInfo/getApplicationLabel 取应用名，NameNotFound返回真实包名，label为空回退包名，异常回退来源未授权。
+- ScreenCaptureService.kt 第448行外层仅 !currentPageRecorded && repository.preferences.value.historyEnabled 时执行；第460行在已确认价格分支内调用 SourceAppResolver.resolve；第463行写入本地 SQLite。未确认/历史关闭不调用。
+- Models.kt 定义 SOURCE_UNAVAILABLE="来源未授权"，HistoryRecord.sourceApp 默认使用该常量；旧“当前屏幕”占位不再作为来源。
+- HistoryDatabase.kt 数据库版本1→2；onUpgrade 在 oldVersion<2 时把旧表所有 source_app 更新为“来源未记录（旧版）”，因v0.1.0无法恢复真实来源，处理合理；新表insert/all保留新字段。SQLiteOpenHelper升级回调由框架事务包裹。
+- MainActivity/TimePriceApp/设置/服务/历史页新增标准 ACTION_USAGE_ACCESS_SETTINGS 入口及授权/未授权说明，特殊访问不自动授予；MainViewModel通过SourceAppResolver.hasUsageAccess刷新状态。
+- 结论：BUG-F-004 的源码级实现正确，静态回归通过；实际 AppOps 授权/撤销、UsageStats 返回值与历史数据库迁移结果需设备同事在稳定设备回归，本次未声称真机通过。
+
+三、可重复构建/交付对应性
+- 从 git archive 9c14561 的 app/src、Gradle 配置与 wrapper 导出隔离副本，执行 gradlew.bat :app:testDebugUnitTest :app:assembleDebug --offline --no-daemon；44任务实际执行，BUILD SUCCESSFUL。工程师测试37项（原30+新增PriceParserRegressionR1Test7）全通过。见 isolated-rebuild-test.log、junit-summary.txt。
+- 隔离重建 APK：57,039,603 bytes，SHA-256 4f5a43640ed5eb251a71dcd901da7ea414b2709c276ba4ec17e017bfa6f7103d；与交付包大小/哈希不一致。见 rebuild-hash.txt。
+- 两包均541条目；逐条目SHA-256/大小比较仅 classes5.dex 与 classes10.dex 内容不同；其余539条目一致，含 classes6.dex（PriceParser）与 classes9.dex（SourceAppResolver）字节相同。见 artifact-vs-rebuild-entries.txt。
+- dexdump：classes5 两包均92类、507个方法记录、164个唯一方法名；classes10均57类、450个方法记录、216个唯一方法名；方法名集合差异0。classes10的HistoryDatabase类完整反汇编段425行差异0。差异集中在Compose生成的UI代码常量/指令偏移/调试codegen，不是解析器/来源解析器/数据库类缺失。见 dex-compare 与 artifact-vs-rebuild-entries.txt。
+- 原始构建目录 app/build/outputs/apk/debug/app-debug.apk 与 artifacts 交付包字节一致，故交付包确实来自工程师构建树；但干净隔离重建不能字节复现交付包，构成发布可追溯性风险，登记 BUG-F-008 P2。对领域夹具结论的影响：夹具链接隔离重建类；其中被测 PriceParser 类在交付 classes6.dex 与重建字节相同，SourceAppResolver/HistoryDatabase静态段一致；仍不能声称对交付包全部UI字节做过真机运行。
+
+四、原 QA 夹具回归（隔离重建产物，不是工程师测试）
+- FunctionalHarness.java 原样：44/44 PASS，见 domain-harness-output.txt。
+- AdversarialProbe.java 原样：20行全部符合预期（合法主价保留、所有负向/畸形边界拒绝、冲突仍UNCERTAIN），见 parser-adversarial-output.txt。
+- RegressionProbeR2.java 新增：80检查，73 PASS/7 FAIL，见 extended-boundary-output.txt。
+

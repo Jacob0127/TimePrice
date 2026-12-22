@@ -1,0 +1,4 @@
+path=D:\ideaCode\TimePrice\artifacts\TimePrice-v0.1.1-debug.apk
+size=57167227
+sha256=4f8f5ede1a51288b900f0774e1369ed4634da76e400ac5e06dfce3e435eb768b
+mtime=2026-12-22T17:16:08.6138666+08:00
