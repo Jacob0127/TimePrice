@@ -1,0 +1,30 @@
+36 — M3 clear waiting state observation summary
+Date: 2026-12-22 (M3 local time around 16:39–16:40)
+Fixed APK SHA-256: 3cd63e0c55cb852a23046a3bf5adad1373926e0d8257ace0bbcc6d5d9ee4a05c
+
+This is a QA transcription of the actual command output returned by explicit -s M3
+after tapping "停止并清除当前状态" on the service screen. It is not a raw device log.
+See 36-clear-waiting.png for the screenshot and 36-clear-waiting-ocr.txt for the
+locally OCR'ed visible state.
+
+Observed service screen OCR:
+- 未开启
+- 显示在其他应用上层: 未授权
+- 捕获屏幕: 未授权
+- 通知: 未允许
+- 前台识别服务: 未运行 / 服务未运行
+- button: 开启自动识别
+
+Observed shared preferences excerpt (from run-as timeprice_preferences.xml):
+    <boolean name="auto_recognition" value="false" />
+    <string name="recognition_status">IDLE</string>
+    <string name="recognition_message">自动识别已停止</string>
+    <boolean name="overlay_attached" value="false" />
+
+Observed Window dump matching com.timeprice.app: only
+    Window #10 Window{... u0 com.timeprice.app/com.timeprice.app.MainActivity}, [type=1,...]
+and its WindowStateAnimator. No separate overlay/popup/capture window matched.
+
+Observed logcat crash scan: no lines matched FATAL EXCEPTION, ANR in com.timeprice,
+or AndroidRuntime.*com.timeprice during this action.
+
