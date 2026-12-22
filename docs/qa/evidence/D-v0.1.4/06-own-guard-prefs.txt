@@ -1,0 +1,8 @@
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">时价在前台，已暂停识别；打开购物或测试页面后自动开始</string>
+    <string name="active_product"></string>
+    <boolean name="history_enabled" value="false" />
+    <boolean name="overlay_attached" value="true" />
+    <boolean name="permission_disclosure_accepted" value="true" />

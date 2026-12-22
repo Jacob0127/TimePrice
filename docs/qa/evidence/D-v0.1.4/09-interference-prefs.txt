@@ -1,0 +1,7 @@
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price">680.0</string>
+    <long name="active_minutes" value="598" />
+    <string name="recognition_message">已识别当前售价，换算结果已更新</string>
+    <string name="active_product"></string>
+    <boolean name="history_enabled" value="true" />
+    <boolean name="overlay_attached" value="true" />
