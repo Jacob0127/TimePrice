@@ -1,0 +1,4 @@
+D:\ideaCode\TimePrice\docs\qa\verification\R4StateProbe.java:30: ����: ���ڷ��� main(String[])�ж����˱��� b2
+        ProtectedFrameAssessment b1=d.observe(black),b2=d.observe(black),b3=d.observe(black),br=d.observe(bright),reset=d.observe(black),du=d.observe(darkUi);
+                                                     ^
+1 ������

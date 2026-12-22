@@ -1,0 +1,16 @@
+classes10.dex contains Lcom/timeprice/app/recognition/ProtectedFrameDetector;
+classes10.dex contains Lcom/timeprice/app/recognition/LockStateTracker;
+classes10.dex contains Lcom/timeprice/app/recognition/OwnAppVisibility;
+classes10.dex contains observeDetailed
+classes10.dex contains majorPageChange
+classes10.dex contains onScreenOff
+classes3.dex contains Lcom/timeprice/app/domain/history/HistoryWriteGate;
+classes3.dex contains Lcom/timeprice/app/recognition/ProtectedFrameDetector;
+classes3.dex contains Lcom/timeprice/app/recognition/LockStateTracker;
+classes3.dex contains Lcom/timeprice/app/recognition/OwnAppVisibility;
+classes3.dex contains shouldRecord
+classes3.dex contains observeDetailed
+classes3.dex contains onScreenOff
+classes7.dex contains Lcom/timeprice/app/recognition/OwnAppVisibility;
+classes9.dex contains Lcom/timeprice/app/domain/history/HistoryWriteGate;
+classes9.dex contains shouldRecord
