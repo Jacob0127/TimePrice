@@ -3,6 +3,7 @@
 ## 交付物
 
 - 可安装包：`artifacts/TimePrice-v0.1.0-debug.apk`
+- 候选源码/交付提交：`0b05f1e74160eb952b171518207d5c7268fa0743`（APK 由该提交对应的源码工作树构建；后续仅补充交付文档不会改变二进制，可用 `git diff 0b05f1e74160eb952b171518207d5c7268fa0743..HEAD -- app build.gradle.kts settings.gradle.kts gradle.properties` 核对）
 - 版本：versionName 0.1.0 / versionCode 1；applicationId 与 namespace 均为 `com.timeprice.app`
 - APK 大小：57,023,187 字节
 - APK SHA-256：`3cd63e0c55cb852a23046a3bf5adad1373926e0d8257ace0bbcc6d5d9ee4a05c`
