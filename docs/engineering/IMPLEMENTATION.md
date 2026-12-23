@@ -8,7 +8,7 @@
 - 版本：versionCode 6 / versionName 0.1.5；包名 com.timeprice.app
 - 大小：57,072,430 字节
 - SHA-256：9f01850a4c18f10dd3163634a005dd6ab04c8f3ad7a0cea716d679f8783e04e8
-- 最终确定源码提交：ce75bbff7149d577bb8fe4f83403d68967ae4035
+- 最终确定源码提交：11132893b940131f9b17edbffc41b996f5b63993
 - 本轮仅改商品名标签容错、去抖名称identity、同页历史原位更新、测试/版本/文档；未改D-204/205/206安全、锁屏、遮罩与稳定页单条策略。
 - 签名：Android Debug RSA2048，apksigner v2通过，证书SHA-256 a17a5fbcd68fd9495ff1976c90890126d4d41fd9835d0023bd67fd4365327285。
 - 冻结v0.1.4：57,072,430字节 / 4ecc8d56b77228507a677cf9a438666e3a5b20f3c58512e659d61ae5e818513a；v0.1.3及更早未覆盖。
@@ -37,7 +37,7 @@ v0.1.4真实ML Kit：普通680首次确认 active_product为空、历史row1 pro
 
 - 新增/增强测试：PriceParserRegressionR4ProductNameTest共10项（原7 + 混淆标签内联/拆块/非标签商品前缀3）；PriceDebouncerTest 5项（新增两次可信名补全且不降级）；HistoryWriteGateTest 7项（新增空名原位更新、价格/页面变化仍新增、名称原位纠正不重复）。最终clean A构建 JUnit 81项 / 0失败 / 0跳过，原74项保留。证据 R5_JUNIT_SUMMARY.txt。
 - 最终clean A类复跑独立QA探针（源只读）：R5ProductNameProbe pass=5 fail=0；R4StateProbe pass=16 fail=0；R3FixtureProbe pass=8 fail=0；RegressionProbeR2 pass=80 fail=0；FunctionalHarness pass=44 fail=0；AdversarialProbe无FAIL。证据 R5_PRODUCT_NAME_PROBE_OUTPUT.txt、R5_STATE_PROBE_OUTPUT.txt、R5_FIXTURE_PROBE_OUTPUT.txt、R5_REGRESSION_PROBE_OUTPUT.txt、R5_FUNCTIONAL_HARNESS_OUTPUT.txt、R5_ADVERSARIAL_OUTPUT.txt。
-- 提交ce75bbf的git archive导出到两份不同路径全新副本A/B，固定JDK21/SDK36.1/Gradle9.4.1/同一debug keystore，离线无守护进程clean构建；A 1m08s、B 1m，各44任务，均57072430字节 / 9f01850a4c18f10dd3163634a005dd6ab04c8f3ad7a0cea716d679f8783e04e8。交付APK直接复制A。证据 R5_CLEAN_BUILD_A/B.log、R5_REPRODUCIBILITY.txt、R5_APK_HASH/VERIFY/BADGING。
+- 提交1113289的git archive导出到两份不同路径全新副本A/B，固定JDK21/SDK36.1/Gradle9.4.1/同一debug keystore，离线无守护进程clean构建；A 1m08s、B 1m，各44任务，均57072430字节 / 9f01850a4c18f10dd3163634a005dd6ab04c8f3ad7a0cea716d679f8783e04e8。交付APK直接复制A。证据 R5_CLEAN_BUILD_A/B.log、R5_REPRODUCIBILITY.txt、R5_APK_HASH/VERIFY/BADGING。历史日志原编号见 docs/HISTORY_ATTRIBUTION_MAP.md。
 - apksigner v2通过；aapt2确认versionCode6/0.1.5；权限未新增，无INTERNET。
 
 ## R5 验证边界

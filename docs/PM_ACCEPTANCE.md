@@ -13,13 +13,13 @@
 | 版本 | versionName 0.1.5 / versionCode 6 |
 | 大小 | 57,072,430 字节 |
 | SHA-256 | 9f01850a4c18f10dd3163634a005dd6ab04c8f3ad7a0cea716d679f8783e04e8 |
-| 源码提交 | ce75bbff7149d577bb8fe4f83403d68967ae4035 |
-| 工程师交付提交 | 5fbcf313d72465d5d49fb22a1694be1c13ac2bb7 |
+| 源码提交 | 11132893b940131f9b17edbffc41b996f5b63993 |
+| 工程师交付提交 | 1fd306bfe3ce8e61ef0f663a4b2d143e87c88516 |
 | 签名 | Android Debug RSA 2048，APK Signature Scheme v2 验证通过 |
 | 平台 | minSdk 26，targetSdk 36，compileSdk 36.1 |
 | 权限 | 悬浮窗、前台服务、媒体投影前台服务、通知、使用情况访问及 AndroidX 内部权限；无 INTERNET、ACCESS_NETWORK_STATE、无障碍、存储、录音等权限 |
 
-最终仓库：https://github.com/Jacob0127/TimePrice 。所有冻结候选、测试证据、修复提交与交付文档均在版本历史中。
+最终仓库：https://github.com/Jacob0127/TimePrice 。所有冻结候选、测试证据、修复提交与交付文档均在版本历史中。2026-12-22 已将全部历史提交归属到仓库所有者账号；编号变化见 [提交历史归属重写对照](HISTORY_ATTRIBUTION_MAP.md)。
 
 ## 验收依据
 
