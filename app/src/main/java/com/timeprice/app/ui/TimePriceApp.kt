@@ -200,7 +200,7 @@ private fun PermissionDisclosureDialog(onConfirm: () -> Unit, onCancel: () -> Un
                     color = Ink
                 )
                 Text(
-                    "• 悬浮窗：在其他应用上方显示“这件东西要工作多久”的卡片，可拖动、收起、隐藏或关闭。",
+                    "• 悬浮窗：在购物页用可拖动的状态球显示识别进度，并在价格处显示工时标注；可隐藏状态球。系统共享气泡由 Android 管理。",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ink,
                     modifier = Modifier.padding(top = 10.dp)
@@ -212,7 +212,7 @@ private fun PermissionDisclosureDialog(onConfirm: () -> Unit, onCancel: () -> Un
                     modifier = Modifier.padding(top = 8.dp)
                 )
                 Text(
-                    "• 通知：显示识别状态以及暂停、隐藏和停止操作。",
+                    "• 通知：显示“正在识别 / 已转换 / 未识别到价格”等本应用状态，并提供暂停、隐藏和停止操作。Android 14+ 的前台服务通知必须保留。",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ink,
                     modifier = Modifier.padding(top = 8.dp)

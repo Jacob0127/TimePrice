@@ -68,7 +68,7 @@ class AppRepository(context: Context) {
         val requested = transform(old)
         val clean = requested.copy(
             overlayOpacity = requested.overlayOpacity.coerceIn(MIN_OPACITY, 1.0f),
-            recognitionIntervalMs = requested.recognitionIntervalMs.coerceIn(1000, 5000)
+            recognitionIntervalMs = requested.recognitionIntervalMs.coerceIn(250, 5000)
         )
         prefs.edit()
             .putBoolean(KEY_AUTO_RECOGNITION, clean.autoRecognition)
@@ -78,6 +78,9 @@ class AppRepository(context: Context) {
             .putBoolean(KEY_HISTORY_ENABLED, clean.historyEnabled)
             .putInt(KEY_OVERLAY_X, clean.overlayX)
             .putInt(KEY_OVERLAY_Y, clean.overlayY)
+            .putInt(KEY_BALL_X, clean.ballX)
+            .putInt(KEY_BALL_Y, clean.ballY)
+            .putBoolean(KEY_STATUS_BALL_ENABLED, clean.statusBallEnabled)
             .putBoolean(KEY_NOTIFICATION_ASKED, clean.notificationAsked)
             .putBoolean(KEY_PERMISSION_DISCLOSURE_ACCEPTED, clean.permissionDisclosureAccepted)
             .apply()
@@ -146,10 +149,13 @@ class AppRepository(context: Context) {
         autoRecognition = prefs.getBoolean(KEY_AUTO_RECOGNITION, false),
         overlayOpacity = prefs.getFloat(KEY_OPACITY, 0.94f),
         displayMode = DisplayMode.fromKey(prefs.getString(KEY_DISPLAY_MODE, null)),
-        recognitionIntervalMs = prefs.getInt(KEY_INTERVAL, 1500),
+        recognitionIntervalMs = prefs.getInt(KEY_INTERVAL, 1000),
         historyEnabled = prefs.getBoolean(KEY_HISTORY_ENABLED, false),
         overlayX = prefs.getInt(KEY_OVERLAY_X, -1),
         overlayY = prefs.getInt(KEY_OVERLAY_Y, -1),
+        ballX = prefs.getInt(KEY_BALL_X, -1),
+        ballY = prefs.getInt(KEY_BALL_Y, -1),
+        statusBallEnabled = prefs.getBoolean(KEY_STATUS_BALL_ENABLED, true),
         notificationAsked = prefs.getBoolean(KEY_NOTIFICATION_ASKED, false),
         permissionDisclosureAccepted = prefs.getBoolean(KEY_PERMISSION_DISCLOSURE_ACCEPTED, false)
     )
@@ -183,6 +189,9 @@ class AppRepository(context: Context) {
         private const val KEY_HISTORY_ENABLED = "history_enabled"
         private const val KEY_OVERLAY_X = "overlay_x"
         private const val KEY_OVERLAY_Y = "overlay_y"
+        private const val KEY_BALL_X = "status_ball_x"
+        private const val KEY_BALL_Y = "status_ball_y"
+        private const val KEY_STATUS_BALL_ENABLED = "status_ball_enabled"
         private const val KEY_NOTIFICATION_ASKED = "notification_asked"
         private const val KEY_PERMISSION_DISCLOSURE_ACCEPTED = "permission_disclosure_accepted"
         private const val KEY_RECOGNITION_STATUS = "recognition_status"

@@ -196,7 +196,7 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("悬浮卡片", style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.weight(1f))
+                Text("金额标注与状态球", style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.weight(1f))
                 Text(
                     when {
                         recognition.overlayAttached && !recognition.overlayHidden -> "已显示"

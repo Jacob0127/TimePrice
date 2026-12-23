@@ -76,7 +76,7 @@ fun SettingsScreen(
     ) {
         Spacer(Modifier.height(18.dp))
         Text("设置", style = MaterialTheme.typography.headlineMedium, color = Ink)
-        Text("调整工资、卡片与识别节奏", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 3.dp))
+        Text("调整工资、标注与识别节奏", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 3.dp))
         Spacer(Modifier.height(22.dp))
 
         SectionTitle("工资与排班")
@@ -96,8 +96,30 @@ fun SettingsScreen(
         }
         Spacer(Modifier.height(22.dp))
 
-        SectionTitle("悬浮卡片")
+        SectionTitle("金额标注与状态球")
         CardSurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("显示状态悬浮球", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text("小圆角球显示“正在识别 / 已转换 / 未识别到价格”，可拖动。系统共享胶囊由 Android 控制，可能仍会显示。", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 2.dp))
+                }
+                Spacer(Modifier.width(10.dp))
+                Switch(
+                    checked = prefs.statusBallEnabled,
+                    onCheckedChange = { checked -> onUpdatePreferences { it.copy(statusBallEnabled = checked) } },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = White,
+                        checkedTrackColor = Pine,
+                        uncheckedThumbColor = White,
+                        uncheckedTrackColor = Line,
+                        uncheckedBorderColor = Line
+                    ),
+                    modifier = Modifier.testTag("status_ball_switch")
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            ThinDivider()
+            Spacer(Modifier.height(15.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("透明度", style = MaterialTheme.typography.titleMedium, color = Ink, modifier = Modifier.weight(1f))
                 Text(
@@ -120,12 +142,12 @@ fun SettingsScreen(
                 ),
                 modifier = Modifier.fillMaxWidth().testTag("opacity_slider")
             )
-            Text("调低后卡片更通透；介于 35% 到 100%。", style = MaterialTheme.typography.bodySmall, color = Muted)
+            Text("调低后工时标注与状态球更通透；范围 35% 到 100%。", style = MaterialTheme.typography.bodySmall, color = Muted)
             Spacer(Modifier.height(16.dp))
             ThinDivider()
             Spacer(Modifier.height(15.dp))
             Text("默认显示方式", style = MaterialTheme.typography.titleMedium, color = Ink)
-            Text("在悬浮卡片上也可以一键切换。", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+            Text("在金额标注的详情里也可以一键切换。", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SelectPill(
                     text = "工作多久",
@@ -146,9 +168,9 @@ fun SettingsScreen(
         SectionTitle("识别节奏")
         CardSurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
             Text("画面检查间隔", style = MaterialTheme.typography.titleMedium, color = Ink)
-            Text("页面不变时跳过重复识别；发现变化后会连续确认两次。", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 11.dp))
-            val options = listOf(1000 to "1 秒", 1500 to "1.5 秒", 2000 to "2 秒", 3000 to "3 秒")
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("这是基础节奏。画面变化时自动加快；可信售价先在小区域复读，一致才走缓存，连续命中 3 次后整屏复核。", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 2.dp, bottom = 11.dp))
+            val options = listOf(500 to "0.5 秒", 1000 to "1 秒", 2000 to "2 秒", 3000 to "3 秒")
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 options.forEach { (ms, label) ->
                     SelectPill(
                         text = label,
@@ -312,7 +334,7 @@ fun ServiceScreen(
         CardSurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
             PermissionRow(
                 label = "显示在其他应用上层",
-                detail = "用于展示可拖动的工时卡片",
+                detail = "用于显示可拖动的状态球和金额处工时标注；状态提示可在应用内关闭",
                 granted = state.overlayPermission,
                 grantedText = "已允许"
             )
@@ -327,7 +349,7 @@ fun ServiceScreen(
             ThinDivider()
             PermissionRow(
                 label = "通知",
-                detail = "显示运行状态与暂停、隐藏、停止操作",
+                detail = "显示正在识别、已转换或未识别到价格，并提供暂停、隐藏、停止操作",
                 granted = state.notificationPermission,
                 grantedText = "已允许",
                 deniedText = "未允许"
@@ -473,6 +495,12 @@ fun ServiceScreen(
             style = MaterialTheme.typography.bodySmall,
             color = Muted,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+        )
+        Text(
+            "屏幕顶部的共享/录屏胶囊和时长由 Android 系统控制，可能仍会显示；时价的状态在悬浮球和本应用通知里。",
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp).testTag("screen_cast_limitation")
         )
         Spacer(Modifier.height(26.dp))
     }

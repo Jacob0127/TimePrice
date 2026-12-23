@@ -45,10 +45,13 @@ data class AppPreferences(
     val autoRecognition: Boolean = false,
     val overlayOpacity: Float = 0.94f,
     val displayMode: DisplayMode = DisplayMode.WORK_TIME,
-    val recognitionIntervalMs: Int = 1500,
+    val recognitionIntervalMs: Int = 1000,
     val historyEnabled: Boolean = false,
     val overlayX: Int = -1,
     val overlayY: Int = -1,
+    val ballX: Int = -1,
+    val ballY: Int = -1,
+    val statusBallEnabled: Boolean = true,
     val notificationAsked: Boolean = false,
     val permissionDisclosureAccepted: Boolean = false
 )
