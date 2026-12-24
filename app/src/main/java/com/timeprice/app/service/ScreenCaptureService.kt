@@ -118,6 +118,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
     private lateinit var priceEvaluator: TrustedPriceEvaluator
     private lateinit var statusBall: StatusBallController
     @Volatile private var cacheState = FastCacheState.empty
+    @Volatile private var lastAccessibilityLine: Bounds? = null
     @Volatile private var frameSignature: String = ""
     @Volatile private var counters = RecognitionCounters()
     @Volatile private var lastProbeAtMs = 0L
@@ -633,7 +634,17 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                 val known = lastKnownSemantic
                 val anchor = verifiedAmountAnchor
                 if (known != null && anchor != null && !overlayHidden && !overlay.isOpaqueCoverActive()) {
-                    val observedLines = ocrEngine.recognizeLinesInRegion(bitmap, anchor)
+                    // Re-read the complete semantic line so a crop still carries
+                    // the visible sale label and cannot turn into a bare `¥100`
+                    // cache candidate. The stored amount anchor remains the
+                    // cover bound; this wider probe only obtains OCR context.
+                    val semanticLine = known.line.bounds
+                    val probeRegion = semanticLine.takeIf {
+                        it.width > 0 && it.height > 0 &&
+                            it.left <= anchor.right && it.right >= anchor.left &&
+                            it.top <= anchor.bottom && it.bottom >= anchor.top
+                    } ?: anchor
+                    val observedLines = ocrEngine.recognizeLinesInRegion(bitmap, probeRegion)
                     counters = counters.copy(ocrRuns = counters.ocrRuns + 1)
                     lastProbeAtMs = SystemClock.elapsedRealtime()
                     val stillVisible = VerifiedPriceProbe.match(known, observedLines)
@@ -927,6 +938,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         cacheState = FastCacheState.empty
         frameSignature = ""
         lastAccessibilityPackage = null
+        lastAccessibilityLine = null
         lastSamplingChange = false
     }
 
@@ -1069,23 +1081,47 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         val rawAnchor = if (fromAccessibility) {
             val previous = confirmedView
             val line = outcome.priceBounds
-            if (previous != null && line != null && LivePricePolicy.canReuseAmountAnchor(previous, price, line)) {
-                previous.frameAnchor
+            // An accessibility node covers the label and amount together. It is
+            // never a safe cover bound. A confirmed price change must withdraw
+            // the old opaque block first, so the next raw OCR frame can measure
+            // the new amount width/style and update either direction (680↔100,
+            // 100↔1000). Reusing an old amount box by digit count either fails
+            // to re-measure or clips the wider price.
+            val canKeepSameAnchor = previous != null &&
+                !LivePricePolicy.needsAccessibilityRemeasure(previous.price, price) && line != null &&
+                LivePricePolicy.canReuseAmountAnchor(previous, price, line)
+            val shifted = if (canKeepSameAnchor) {
+                val oldLine = lastAccessibilityLine
+                if (oldLine == null) previous!!.frameAnchor else {
+                    val dx = line!!.left - oldLine.left
+                    val dy = line!!.top - oldLine.top
+                    if (kotlin.math.abs(dx) <= 220 && kotlin.math.abs(dy) <= 220) {
+                        Bounds(previous!!.frameAnchor.left + dx, previous!!.frameAnchor.top + dy,
+                            previous!!.frameAnchor.right + dx, previous!!.frameAnchor.bottom + dy)
+                    } else null
+                }
+            } else null
+            if (shifted != null) {
+                shifted
             } else {
-                // A node box includes the label (到手价：), so it is never a
-                // valid cover by itself. Release it and let native OCR measure
-                // the amount in the next visible frame.
-                if (previous != null && previous.price != price) {
+                if (previous != null) {
                     clearActivePrice()
                     overlay.showSearching()
                     repository.updateRecognition {
-                        it.copy(message = "正在确认新价格的金额位置", activePrice = null, activeProduct = null, activeWorkMinutes = null, overlayAttached = false)
+                        it.copy(
+                            message = "已发现新价格，正在重新测量金额位置",
+                            activePrice = null,
+                            activeProduct = null,
+                            activeWorkMinutes = null,
+                            overlayAttached = false
+                        )
                     }
                     updateNotification()
                 }
                 null
             }
         } else (outcome.amountBounds ?: outcome.priceBounds)
+        if (fromAccessibility) lastAccessibilityLine = outcome.priceBounds
         if (rawAnchor != null && lastFrameWidth > 0 && lastFrameHeight > 0) {
             val screen = screenSize()
             val previous = confirmedView

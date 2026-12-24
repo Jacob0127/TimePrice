@@ -26,6 +26,8 @@ data class OcrBlock(val text: String, val bounds: Bounds)
 
 enum class PriceOutcomeType { PRICE, NO_PRICE, UNCERTAIN }
 
+enum class PriceLabelKind { POSITIVE, NEGATIVE }
+
 data class PriceOutcome(
     val type: PriceOutcomeType,
     val price: Double? = null,
@@ -334,10 +336,16 @@ object PriceParser {
     private fun normalizeLabel(text: String): String =
         text.trim().replace('：', ':').replace(Regex("""\s+"""), "")
 
-    private fun isStandaloneLabel(text: String): Boolean {
+    fun standaloneLabelKind(text: String): PriceLabelKind? {
         val normalized = normalizeLabel(text)
-        return positiveLabelOnly.matches(normalized) || negativeLabelOnly.matches(normalized)
+        return when {
+            positiveLabelOnly.matches(normalized) -> PriceLabelKind.POSITIVE
+            negativeLabelOnly.matches(normalized) -> PriceLabelKind.NEGATIVE
+            else -> null
+        }
     }
+
+    private fun isStandaloneLabel(text: String): Boolean = standaloneLabelKind(text) != null
 
     private fun neighbourIndices(index: Int, ordered: List<OcrBlock>, height: Int): List<Int> {
         val current = ordered[index]

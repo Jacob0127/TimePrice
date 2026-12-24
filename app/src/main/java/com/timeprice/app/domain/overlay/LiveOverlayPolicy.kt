@@ -192,6 +192,14 @@ object LivePricePolicy {
         return digitCount(previous.price) == digitCount(newPrice)
     }
 
+    /**
+     * A new amount can be wider, narrower or have more digits. With an opaque
+     * cover active accessibility cannot supply character-level boxes, so the
+     * cover must be withdrawn and OCR must re-measure from the exposed frame.
+     */
+    fun needsAccessibilityRemeasure(previousPrice: Double?, newPrice: Double): Boolean =
+        previousPrice == null || previousPrice != newPrice
+
     private fun digitCount(price: Double): Int =
         BigDecimal.valueOf(price).stripTrailingZeros().toPlainString().count { it.isDigit() }
 
