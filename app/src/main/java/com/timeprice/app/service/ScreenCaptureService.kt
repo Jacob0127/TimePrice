@@ -53,6 +53,7 @@ import com.timeprice.app.domain.overlay.LiveDisplayDecision
 import com.timeprice.app.domain.overlay.LiveDisplayTransition
 import com.timeprice.app.domain.overlay.PriceVisualStyle
 import com.timeprice.app.domain.overlay.InlineRowSpace
+import com.timeprice.app.domain.overlay.InlineCoverBlockerPolicy
 import com.timeprice.app.domain.parser.Bounds
 import com.timeprice.app.domain.parser.AmountBoundsResolver
 import com.timeprice.app.domain.parser.AmbiguityObservation
@@ -1140,29 +1141,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         blocks: List<com.timeprice.app.domain.parser.OcrBlock>,
         outcome: PriceOutcome,
         anchor: Bounds?
-    ): List<Bounds> {
-        val amount = anchor ?: return blocks.map { it.bounds }
-        val out = mutableListOf<Bounds>()
-        val priceLine = outcome.priceBounds
-        if (priceLine != null) {
-            // A full OCR line can contain both the sale label and the amount.
-            // Protect the label side while leaving the opposite blank side open.
-            if (priceLine.left < amount.left - 2) {
-                out += Bounds(priceLine.left, priceLine.top, amount.left, priceLine.bottom)
-            }
-            if (priceLine.right > amount.right + 2) {
-                out += Bounds(amount.right, priceLine.top, priceLine.right, priceLine.bottom)
-            }
-        }
-        val amountArea = (amount.width.toLong() * amount.height.toLong()).coerceAtLeast(1L)
-        for (block in blocks) {
-            val b = block.bounds
-            if (priceLine != null && b == priceLine) continue
-            if (b.intersectionArea(amount) * 2 >= amountArea) continue
-            out += b
-        }
-        return out
-    }
+    ): List<Bounds> = InlineCoverBlockerPolicy.resolve(blocks, outcome, anchor)
 
     /** Samples style from the just-authorized frame into process memory only. */
     private fun resolveVisualSample(

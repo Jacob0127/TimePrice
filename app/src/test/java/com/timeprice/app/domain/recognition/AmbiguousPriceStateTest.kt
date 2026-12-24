@@ -82,6 +82,57 @@ class AmbiguousPriceStateTest {
         assertEquals(setOf("活动价", "会员价"), outcome.ambiguousCandidates.map { it.label }.toSet())
     }
 
+    @Test fun d104FarOrdinaryLabeledCardsStayOnNormalRankingInsteadOfBlanketAmbiguity() {
+        val blocks = listOf(
+            OcrBlock("静音保温杯", Bounds(100, 120, 500, 170)),
+            OcrBlock("到手价：¥680", Bounds(100, 200, 400, 260)),
+            OcrBlock("商品二", Bounds(700, 1060, 790, 1090)),
+            OcrBlock("到手价：¥520", Bounds(1180, 1080, 1279, 1140))
+        )
+        val outcome = PriceParser.parse(blocks, 800, 1280)
+        assertTrue(outcome.decision != PriceDecision.AMBIGUOUS)
+        assertEquals(PriceDecision.CONFIRMED, outcome.decision)
+        assertEquals(680.0, outcome.price ?: 0.0, 0.0)
+        assertTrue(outcome.ambiguousCandidates.isEmpty())
+    }
+
+    @Test fun differentProductNamesNeverCompeteForAmbiguityEvenWithDifferentSaleLabels() {
+        val blocks = listOf(
+            OcrBlock("商品名称：静音保温杯A", Bounds(100, 120, 520, 170)),
+            OcrBlock("到手价：¥680", Bounds(100, 200, 400, 260)),
+            OcrBlock("商品名称：轻量跑鞋B", Bounds(100, 700, 520, 750)),
+            OcrBlock("会员价：¥520", Bounds(100, 780, 400, 840))
+        )
+        val outcome = PriceParser.parse(blocks, 800, 1280)
+        assertEquals(PriceDecision.CONFIRMED, outcome.decision)
+        assertTrue(outcome.price != null)
+        assertTrue(outcome.ambiguousCandidates.isEmpty())
+    }
+
+    @Test fun sameProductActivityAndMemberLabelsStillCompete() {
+        val blocks = listOf(
+            OcrBlock("商品名称：静音保温杯", Bounds(430, 148, 804, 187)),
+            OcrBlock("活动价：¥199", Bounds(498, 245, 746, 320)),
+            OcrBlock("会员价：¥168", Bounds(493, 449, 750, 531)),
+            OcrBlock("原价：¥299", Bounds(431, 671, 617, 711))
+        )
+        val outcome = PriceParser.parse(blocks, 1280, 800)
+        assertEquals(PriceDecision.AMBIGUOUS, outcome.decision)
+        assertEquals(setOf(199.0, 168.0), outcome.ambiguousCandidates.map { it.value }.toSet())
+        assertEquals(setOf("活动价", "会员价"), outcome.ambiguousCandidates.map { it.label }.toSet())
+        assertTrue(outcome.ambiguousCandidates.none { it.value == 299.0 })
+    }
+
+    @Test fun tightDifferentSaleLabelsOnOnePricePanelCompete() {
+        val blocks = listOf(
+            OcrBlock("到手价：¥680", Bounds(100, 300, 400, 360)),
+            OcrBlock("券后价：¥650", Bounds(100, 390, 400, 450))
+        )
+        val outcome = PriceParser.parse(blocks, 800, 1280)
+        assertEquals(PriceDecision.AMBIGUOUS, outcome.decision)
+        assertEquals(setOf(680.0, 650.0), outcome.ambiguousCandidates.map { it.value }.toSet())
+    }
+
     @Test fun serviceWithdrawsCoverAndSkipsCalculationOrHistoryOnAmbiguity() {
         val service = java.io.File("src/main/java/com/timeprice/app/service/ScreenCaptureService.kt").readText()
         val ambiguousHandler = service.indexOf("if (outcome.isAmbiguous)")

@@ -1,6 +1,8 @@
 package com.timeprice.app.domain.overlay
 
 import com.timeprice.app.domain.parser.Bounds
+import com.timeprice.app.domain.parser.OcrBlock
+import com.timeprice.app.domain.parser.PriceOutcome
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
@@ -13,6 +15,40 @@ data class InlineRowSpace(val leftExtraPx: Int, val rightExtraPx: Int) {
         (leftExtraPx * scale).roundToInt().coerceAtLeast(0),
         (rightExtraPx * scale).roundToInt().coerceAtLeast(0)
     )
+}
+
+/** Decides which OCR bounds can actually block horizontal cover expansion. */
+object InlineCoverBlockerPolicy {
+    private val inlinePriceLabelHint = Regex("(?:预估到手价|到手价|券后价|券后|活动价|会员专享价|会员优惠价|超级会员价|会员价|VIP专享价|VIP会员价|SVIP专享价|SVIP会员价|VIP价|SVIP价|粉丝价|专享价|尊享价|黑卡价|秒杀价|直播价|折后价|促销价|现价|售价|价格|特价|优惠价|一口价|拍下价|补贴价|原价|划线价|市场价|运费)")
+
+    fun resolve(blocks: List<OcrBlock>, outcome: PriceOutcome, anchor: Bounds?): List<Bounds> {
+        val amount = anchor ?: return blocks.map { it.bounds }
+        val result = mutableListOf<Bounds>()
+        val priceLine = outcome.priceBounds
+        val lineBlock = blocks.firstOrNull { it.bounds == priceLine }
+        // A padded currency-only line is not a label barrier. Only a text line
+        // that really carries a sale/negative label owns its non-amount side.
+        val lineHasLabel = inlinePriceLabelHint.containsMatchIn(outcome.rawText)
+        if (priceLine != null && lineHasLabel) {
+            if (priceLine.left < amount.left - 2) {
+                result += Bounds(priceLine.left, priceLine.top, amount.left, priceLine.bottom)
+            }
+            val rawCompact = outcome.rawText.filterNot { it.isWhitespace() }
+            val blockCompact = lineBlock?.text?.filterNot { it.isWhitespace() }.orEmpty()
+            val hasTrailingText = lineBlock != null && blockCompact.isNotEmpty() && !blockCompact.endsWith(rawCompact)
+            if (priceLine.right > amount.right + 2 && hasTrailingText) {
+                result += Bounds(amount.right, priceLine.top, priceLine.right, priceLine.bottom)
+            }
+        }
+        val amountArea = (amount.width.toLong() * amount.height.toLong()).coerceAtLeast(1L)
+        for (block in blocks) {
+            val bounds = block.bounds
+            if (priceLine != null && bounds == priceLine) continue
+            if (bounds.intersectionArea(amount) * 2 >= amountArea) continue
+            result += bounds
+        }
+        return result
+    }
 }
 
 enum class InlineTimeForm { FULL_UNITS, COLON }
@@ -34,6 +70,7 @@ object InlineTextLayoutPolicy {
     // Calibrated from the M3 v0.4.1 crop: 55px original digits vs 37px ink at
     // a fitted ~41.3px CJK text size (Android sans-serif bold).
     const val CJK_INK_HEIGHT_RATIO = 0.90f
+    const val DIGIT_INK_HEIGHT_RATIO = 0.72f
     const val FULL_FORM_ACCEPT_RATIO = 0.88f
 
     fun preferredTextSizePx(style: PriceVisualStyle, maxHeightPx: Float): Float {
@@ -59,13 +96,20 @@ object InlineTextLayoutPolicy {
             fullFit.textSizePx * CJK_INK_HEIGHT_RATIO
         )
         if (alternateText == fullText || fullFit.textSizePx >= preferredSizePx * FULL_FORM_ACCEPT_RATIO) return fullPlan
-        val alternateFit = InlinePriceTextFitter.fit(alternateText, preferredSizePx, maxWidthPx, maxHeightPx, minReadablePx)
+        // H:MM contains digits/colon rather than CJK glyphs. Its visible ink is
+        // shorter at the same font size, so it needs a proportionally larger
+        // font (bounded by the same cover height) to retain target ink height.
+        val alternatePreferred = min(
+            preferredSizePx * CJK_INK_HEIGHT_RATIO / DIGIT_INK_HEIGHT_RATIO,
+            maxHeightPx * 0.94f
+        )
+        val alternateFit = InlinePriceTextFitter.fit(alternateText, alternatePreferred, maxWidthPx, maxHeightPx, minReadablePx)
         if (alternateFit.textSizePx <= fullFit.textSizePx * 1.06f) return fullPlan
         return InlineTextPlan(
             alternateText,
             InlineTimeForm.COLON,
             alternateFit,
-            alternateFit.textSizePx * CJK_INK_HEIGHT_RATIO
+            alternateFit.textSizePx * DIGIT_INK_HEIGHT_RATIO
         )
     }
 

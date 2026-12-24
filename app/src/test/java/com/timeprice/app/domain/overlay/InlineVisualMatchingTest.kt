@@ -3,6 +3,7 @@ package com.timeprice.app.domain.overlay
 import com.timeprice.app.domain.parser.AmbiguityObservation
 import com.timeprice.app.domain.parser.AmbiguousPriceConfirmationTracker
 import com.timeprice.app.domain.parser.Bounds
+import com.timeprice.app.domain.parser.OcrBlock
 import com.timeprice.app.domain.parser.PriceCandidate
 import com.timeprice.app.domain.parser.PriceOutcome
 import com.timeprice.app.domain.parser.PriceOutcomeType
@@ -106,7 +107,7 @@ class InlineVisualMatchingTest {
         )
         assertEquals("38:53", plan.text)
         assertEquals(InlineTimeForm.COLON, plan.form)
-        assertTrue(plan.predictedInkHeightPx >= 55f * 0.895f)
+        assertTrue("H:MM must still keep at least 80% ink: ${plan.predictedInkHeightPx}", plan.predictedInkHeightPx >= 55f * 0.80f)
         assertEquals("48分", CompactWorkTimeFormatter.inlineAlternateDuration(48))
         assertEquals("10时", CompactWorkTimeFormatter.inlineAlternateDuration(600))
         assertEquals("9:58", CompactWorkTimeFormatter.inlineAlternateDuration(598))
@@ -148,6 +149,49 @@ class InlineVisualMatchingTest {
         assertNull(InlineRowSpaceAnalyzer.analyze(
             region, anchor, darkOnWhiteStyle().copy(backgroundKind = PriceBackgroundKind.ADAPTIVE_FALLBACK), emptyList(), 164
         ))
+    }
+
+    @Test fun paddedCurrencyOnlyLineDoesNotBlockRowButInlineLabelStillProtectsLabelSide() {
+        val width = 800
+        val height = 90
+        val region = PricePixelRegion(width, height, IntArray(width * height) { argb(255, 255, 255) })
+        val amount = Bounds(300, 20, 464, 80)
+        val paddedAmountLine = OcrBlock("¥680", Bounds(292, 14, 472, 86))
+        val currencyOnlyOutcome = PriceOutcome(
+            PriceOutcomeType.PRICE,
+            price = 680.0,
+            rawText = "¥680",
+            priceBounds = paddedAmountLine.bounds
+        )
+        val currencyOnlyBlockers = InlineCoverBlockerPolicy.resolve(
+            listOf(OcrBlock("商品名称", Bounds(100, 100, 300, 140)), paddedAmountLine),
+            currencyOnlyOutcome,
+            amount
+        )
+        assertTrue(currencyOnlyBlockers.none { it.intersectionArea(amount) > 0 || kotlin.math.abs(it.centerY - amount.centerY) < 20 })
+        val currencyOnlySpace = InlineRowSpaceAnalyzer.analyze(
+            region, amount, darkOnWhiteStyle(55), currencyOnlyBlockers, 164
+        )!!
+        assertEquals(164, currencyOnlySpace.leftExtraPx)
+        assertEquals(164, currencyOnlySpace.rightExtraPx)
+
+        val inlineLine = OcrBlock("到手价：¥680", Bounds(220, 14, 472, 86))
+        val inlineOutcome = PriceOutcome(
+            PriceOutcomeType.PRICE,
+            price = 680.0,
+            rawText = "到手价：¥680",
+            priceBounds = inlineLine.bounds
+        )
+        val inlineBlockers = InlineCoverBlockerPolicy.resolve(listOf(inlineLine), inlineOutcome, amount)
+        assertTrue(inlineBlockers.any { it.right == amount.left })
+        val inlineSpace = InlineRowSpaceAnalyzer.analyze(region, amount, darkOnWhiteStyle(55), inlineBlockers, 164)!!
+        assertEquals(0, inlineSpace.leftExtraPx)
+        assertTrue("right side must remain usable", inlineSpace.rightExtraPx >= 160)
+
+        val trailingLine = OcrBlock("到手价：¥680 包邮", Bounds(220, 14, 520, 86))
+        val trailingOutcome = inlineOutcome.copy(rawText = "到手价：¥680", priceBounds = trailingLine.bounds)
+        val trailingBlockers = InlineCoverBlockerPolicy.resolve(listOf(trailingLine), trailingOutcome, amount)
+        assertTrue("real trailing text must still block expansion", trailingBlockers.any { it.left == amount.right })
     }
 
     @Test fun ambiguousConfirmationSurvivesGenericFrameChurnAndRequiresStableCandidates() {

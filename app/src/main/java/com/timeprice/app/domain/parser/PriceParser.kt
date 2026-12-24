@@ -227,12 +227,13 @@ object PriceParser {
         }
         val second = grouped.getOrNull(1)
         val strongPositive = grouped.filter { it.positiveEvidence && it.score >= MIN_SCORE }
+        val competingPositive = competingPositiveCandidates(strongPositive, ordered, screenWidth, screenHeight)
         val ambiguityPool = when {
-            // Two distinct visible sale labels (e.g. 活动价 and 会员价) are
-            // competing current prices even when layout bonuses make one score
-            // higher. Collect them as page-level candidates instead of picking
-            // the frame's arbitrary best.
-            strongPositive.size >= 2 -> strongPositive
+            // Only prices with same-product evidence (same product name, local
+            // row/panel, or a member-vs-sale pricing pair) compete. Multiple
+            // ordinary 到手价 cards in a product list stay on the normal ranking
+            // path instead of turning every multi-item page into ambiguity.
+            strongPositive.size >= 2 -> if (competingPositive.size >= 2) competingPositive else emptyList()
             second != null && second.score >= MIN_SCORE && best.score - second.score < MIN_SCORE_GAP -> grouped.filter {
                 it.score >= MIN_SCORE && best.score - it.score < MIN_SCORE_GAP
             }
@@ -282,6 +283,86 @@ object PriceParser {
             "$label ¥$amount"
         }
         return "检测到多个售价：$described，无法确定实付价"
+    }
+
+    private val memberPriceLabels = setOf(
+        "会员价", "会员专享价", "会员优惠价", "超级会员价",
+        "VIP价", "VIP专享价", "VIP会员价", "SVIP价", "SVIP专享价", "SVIP会员价"
+    )
+    private val ordinarySaleLabels = setOf(
+        "预估到手价", "到手价", "券后价", "券后", "活动价", "秒杀价",
+        "直播价", "折后价", "促销价", "现价", "售价", "特价", "优惠价",
+        "一口价", "拍下价", "补贴价"
+    )
+
+    /** Keeps the connected competing-price group attached to the strongest candidate. */
+    private fun competingPositiveCandidates(
+        strongPositive: List<ScoredCandidate>,
+        ordered: List<OcrBlock>,
+        screenWidth: Int,
+        screenHeight: Int
+    ): List<ScoredCandidate> {
+        if (strongPositive.size < 2) return emptyList()
+        val connected = BooleanArray(strongPositive.size)
+        val queue = ArrayDeque<Int>()
+        queue += 0
+        connected[0] = true
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+            for (other in strongPositive.indices) {
+                if (connected[other]) continue
+                if (sameProductCompetition(strongPositive[current], strongPositive[other], ordered, screenWidth, screenHeight)) {
+                    connected[other] = true
+                    queue += other
+                }
+            }
+        }
+        return strongPositive.filterIndexed { index, _ -> connected[index] }
+    }
+
+    private fun sameProductCompetition(
+        first: ScoredCandidate,
+        second: ScoredCandidate,
+        ordered: List<OcrBlock>,
+        screenWidth: Int,
+        screenHeight: Int
+    ): Boolean {
+        val firstName = first.productName?.filterNot { it.isWhitespace() }
+        val secondName = second.productName?.filterNot { it.isWhitespace() }
+        if (!firstName.isNullOrEmpty() && !secondName.isNullOrEmpty()) {
+            return firstName == secondName
+        }
+        val firstBounds = ordered.getOrNull(first.match.blockIndex)?.bounds
+        val secondBounds = ordered.getOrNull(second.match.blockIndex)?.bounds
+        val nearby = firstBounds != null && secondBounds != null &&
+            isNearSamePricePanel(firstBounds, secondBounds, screenWidth, screenHeight)
+        if (nearby) return true
+        val firstLabel = first.semanticLabel
+        val secondLabel = second.semanticLabel
+        return isCompetingPricingRolePair(firstLabel, secondLabel)
+    }
+
+    private fun isNearSamePricePanel(a: Bounds, b: Bounds, width: Int, height: Int): Boolean {
+        val horizontalGap = when {
+            a.right < b.left -> b.left - a.right
+            b.right < a.left -> a.left - b.right
+            else -> 0
+        }
+        val verticalGap = when {
+            a.bottom < b.top -> b.top - a.bottom
+            b.bottom < a.top -> a.top - b.bottom
+            else -> 0
+        }
+        return horizontalGap <= max(140, (width * 0.30f).toInt()) &&
+            verticalGap <= max(140, (height * 0.22f).toInt())
+    }
+
+    private fun isCompetingPricingRolePair(first: String?, second: String?): Boolean {
+        if (first == null || second == null || first == second) return false
+        val firstMember = first in memberPriceLabels
+        val secondMember = second in memberPriceLabels
+        return (firstMember && second in ordinarySaleLabels) ||
+            (secondMember && first in ordinarySaleLabels)
     }
 
     private fun extractMatches(block: OcrBlock, blockIndex: Int): List<RawMatch> {
