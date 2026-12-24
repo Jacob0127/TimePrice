@@ -560,9 +560,31 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                         if (semanticUpdate.committed != null) {
                             awaitingConfirmation = false
                             handleCommitted(semanticOutcome, accessible.blocks, generation, fromAccessibility = true)
-                            applyStatus(StatusPresentationPolicy.searching(true, false, false))
+                            if (semanticOutcome.type == PriceOutcomeType.PRICE) {
+                                applyStatus(StatusPresentationPolicy.searching(true, false, false))
+                            }
                         } else if (semanticUpdate.pendingConfirmation) {
                             awaitingConfirmation = true
+                            if (semanticOutcome.isAmbiguous) {
+                                // Once two similarly credible sale prices appear,
+                                // never leave the old amount block over either
+                                // candidate while waiting for the second poll.
+                                if (confirmedView != null) {
+                                    clearActivePrice()
+                                    overlay.showUnknown()
+                                    repository.updateRecognition {
+                                        it.copy(
+                                            message = "检测到多个售价，正在确认，暂不换算",
+                                            activePrice = null,
+                                            activeProduct = null,
+                                            activeWorkMinutes = null,
+                                            overlayAttached = false
+                                        )
+                                    }
+                                    updateNotification()
+                                }
+                                applyStatus(StatusPresentationPolicy.searching(false, true, false))
+                            }
                         } else if (semanticOutcome.type != PriceOutcomeType.PRICE) {
                             val previous = confirmedView
                             if (previous != null) {
@@ -800,11 +822,31 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                         // confirmed full-frame price, not from the cache entry.
                         invalidatePriceMemory(keepLatestSemantic = false)
                     }
-                    applyStatus(StatusPresentationPolicy.searching(confirmedView != null, outcome.type == PriceOutcomeType.PRICE, false))
+                    applyStatus(
+                        if (outcome.isAmbiguous) StatusPresentationPolicy.searching(false, true, false)
+                        else StatusPresentationPolicy.searching(confirmedView != null, outcome.type == PriceOutcomeType.PRICE, false)
+                    )
                     withContext(Dispatchers.Main.immediate) {
                         if (generation == captureGeneration && !capturePaused && !overlayHidden && !ownForegroundBlocked && !deviceLockedBlocked &&
                             repository.recognition.value.status == RecognitionStatus.RUNNING
                         ) {
+                            if (outcome.isAmbiguous) {
+                                clearActivePrice()
+                                overlay.showUnknown()
+                                repository.updateRecognition {
+                                    it.copy(
+                                        message = if (outcome.reason.isNotBlank()) outcome.reason
+                                        else "检测到多个售价，正在确认，暂不换算",
+                                        activePrice = null,
+                                        activeProduct = null,
+                                        activeWorkMinutes = null,
+                                        overlayAttached = false
+                                    )
+                                }
+                                applyStatus(StatusPresentationPolicy.searching(false, true, false))
+                                updateNotification()
+                                return@withContext
+                            }
                             val previous = confirmedView
                             val located = previous?.let { LivePricePolicy.locateAnchor(it, blocks) }
                             if (previous != null && located != null) {
@@ -1035,6 +1077,31 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
             repository.recognition.value.status != RecognitionStatus.RUNNING
         ) return
         if (outcome.type != PriceOutcomeType.PRICE || outcome.price == null) {
+            if (outcome.isAmbiguous) {
+                // Formal AMBIGUOUS page: retain candidates for the expandable
+                // status detail, but choose no price, cover no candidate,
+                // calculate nothing and write no history.
+                clearActivePrice()
+                overlay.showUnknown()
+                val detailedReason = if (outcome.ambiguousCandidates.isNotEmpty()) {
+                    StatusPresentationPolicy.ambiguityDetail(outcome.ambiguousCandidates)
+                } else outcome.reason.ifBlank { "检测到多个当前售价，无法确定实付价" }
+                repository.updateRecognition {
+                    it.copy(
+                        message = detailedReason,
+                        activePrice = null,
+                        activeProduct = null,
+                        activeWorkMinutes = null,
+                        overlayAttached = false
+                    )
+                }
+                val presentation = if (outcome.ambiguousCandidates.isNotEmpty()) {
+                    StatusPresentationPolicy.conflict(outcome.ambiguousCandidates, detailedReason)
+                } else StatusPresentationPolicy.conflict()
+                applyStatus(presentation)
+                updateNotification()
+                return
+            }
             val previous = confirmedView
             val located = previous?.let { LivePricePolicy.locateAnchor(it, blocks) }
             if (previous != null && located != null) {

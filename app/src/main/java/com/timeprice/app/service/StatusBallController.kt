@@ -18,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.timeprice.app.domain.recognition.StatusPresentation
 import com.timeprice.app.domain.recognition.StatusTone
+import com.timeprice.app.domain.recognition.LiveRecognitionState
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -47,8 +48,12 @@ class StatusBallController(
     private var y = initialY
     private var positioned = initialX >= 0 && initialY >= 0
     private var opacity = 0.94f
-    private var lastPhase = -1
+    private var lastSignature: Int? = null
     private var lastTone = StatusTone.ACTIVE
+    private var expanded = false
+    private var currentPresentation = StatusPresentation(
+        LiveRecognitionState.SEARCHING, "正在识别", null, StatusTone.ACTIVE
+    )
 
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
@@ -82,7 +87,8 @@ class StatusBallController(
         detailText.setTextColor(Color.rgb(191, 220, 205))
         detailText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
         detailText.gravity = Gravity.START
-        detailText.maxLines = 1
+        detailText.maxLines = 5
+        detailText.maxWidth = dp(248)
         val textColumn = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
@@ -97,9 +103,17 @@ class StatusBallController(
             LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { gravity = Gravity.CENTER_VERTICAL })
-        root.setOnClickListener { listener.onStatusBallTap() }
+        root.setOnClickListener {
+            if (currentPresentation.state == LiveRecognitionState.AMBIGUOUS) {
+                expanded = !expanded
+                renderPresentation()
+                if (visible) refreshWindowWithoutAdding()
+            } else {
+                listener.onStatusBallTap()
+            }
+        }
         root.setOnTouchListener(DragListener())
-        setPresentation(StatusPresentation(com.timeprice.app.domain.recognition.LiveRecognitionState.SEARCHING, "正在识别", null, StatusTone.ACTIVE))
+        setPresentation(currentPresentation)
     }
 
     /** Call from main thread when the user enabled/disabled status display. */
@@ -143,12 +157,23 @@ class StatusBallController(
 
     fun setPresentation(presentation: StatusPresentation) {
         val signature = presentation.label.hashCode() * 31 + (presentation.detail?.hashCode() ?: 0)
-        if (signature == lastPhase && attached) return
-        lastPhase = signature
+        if (signature == lastSignature && attached) return
+        val changed = signature != lastSignature
+        lastSignature = signature
+        currentPresentation = presentation
+        if (changed) expanded = false
+        renderPresentation()
+        if (visible) refreshWindowWithoutAdding()
+    }
+
+    private fun renderPresentation() {
+        val presentation = currentPresentation
         lastTone = presentation.tone
         stateText.text = presentation.label
-        detailText.text = presentation.detail.orEmpty()
-        detailText.visibility = if (presentation.detail.isNullOrBlank()) View.GONE else View.VISIBLE
+        val ambiguous = presentation.state == LiveRecognitionState.AMBIGUOUS
+        val showDetail = !presentation.detail.isNullOrBlank() && (!ambiguous || expanded)
+        detailText.text = if (showDetail) presentation.detail.orEmpty() else ""
+        detailText.visibility = if (showDetail) View.VISIBLE else View.GONE
         dot.text = when (presentation.tone) {
             StatusTone.ACTIVE -> "◌"
             StatusTone.SUCCESS -> "◉"
@@ -169,9 +194,12 @@ class StatusBallController(
             setColor(color)
             setStroke(dp(1), Color.argb(130, 255, 215, 145))
         }
-        root.contentDescription = presentation.label + (presentation.detail?.let { "，$it" } ?: "") + "，点按打开时价"
+        root.contentDescription = when {
+            ambiguous && expanded -> presentation.label + "，" + presentation.detail.orEmpty() + "，点按收起候选"
+            ambiguous -> presentation.label + "，点按展开候选和原因"
+            else -> presentation.label + (presentation.detail?.let { "，$it" } ?: "") + "，点按打开时价"
+        }
         if (presentation.tone == StatusTone.ACTIVE) startPulse() else stopPulse()
-        if (visible) refreshWindowWithoutAdding()
     }
 
     private fun refreshWindowWithoutAdding() {

@@ -28,6 +28,17 @@ enum class PriceOutcomeType { PRICE, NO_PRICE, UNCERTAIN }
 
 enum class PriceLabelKind { POSITIVE, NEGATIVE }
 
+/** One visible current-price candidate retained when the page is ambiguous. */
+data class PriceCandidate(
+    val value: Double,
+    val label: String?,
+    val rawText: String,
+    val bounds: Bounds?
+)
+
+/** Formal decision used by live state/presentation; UNCERTAIN remains the legacy parser tag. */
+enum class PriceDecision { CONFIRMED, AMBIGUOUS, NO_PRICE }
+
 data class PriceOutcome(
     val type: PriceOutcomeType,
     val price: Double? = null,
@@ -38,8 +49,19 @@ data class PriceOutcome(
     /** Bounds of the whole OCR line containing the confirmed price; null unless uniquely confirmed. */
     val priceBounds: Bounds? = null,
     /** Narrow amount-only bounds (symbol + digits + suffix) when the OCR engine provides symbols. */
-    val amountBounds: Bounds? = null
-)
+    val amountBounds: Bounds? = null,
+    /** Structured sale-price candidates for an AMBIGUOUS/UNCERTAIN page. */
+    val ambiguousCandidates: List<PriceCandidate> = emptyList()
+) {
+    val decision: PriceDecision
+        get() = when (type) {
+            PriceOutcomeType.PRICE -> PriceDecision.CONFIRMED
+            PriceOutcomeType.UNCERTAIN -> PriceDecision.AMBIGUOUS
+            PriceOutcomeType.NO_PRICE -> PriceDecision.NO_PRICE
+        }
+
+    val isAmbiguous: Boolean get() = type == PriceOutcomeType.UNCERTAIN
+}
 
 /**
  * Finds the narrow box for the chosen match within its OCR line. It uses the
@@ -103,6 +125,7 @@ object AmountBoundsResolver {
 object PriceParser {
     private const val MIN_SCORE = 50
     private const val MIN_SCORE_GAP = 15
+    private const val MAX_AMBIGUOUS_CANDIDATES = 6
     private const val CURRENCY_TOKEN = """(?:CN¥|CNY|RMB|¥|￥)"""
     private const val NUMBER = """(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)"""
     // A comma is a thousands separator only when another digit follows it.
@@ -141,6 +164,10 @@ object PriceParser {
     private val explicitProductLabelOnly = Regex("""^(?:(?:商品[名称各祢称你]{0,4})|品名)\s*[:：]?\s*$""")
     private val hasWord = Regex("""[\p{IsHan}A-Za-z]{2,}""")
     private const val SIGN_CHARS = "-−﹣－–—+"
+    private val candidateLabelRegex = Regex(
+        "预估到手价|到手价|券后价|券后|会员专享价|会员优惠价|超级会员价|会员价|VIP专享价|VIP会员价|SVIP专享价|SVIP会员价|VIP价|SVIP价|活动价|粉丝价|专享价|尊享价|黑卡价|秒杀价|直播价|折后价|促销价|现价|售价|价格|特价|优惠价|一口价|拍下价|补贴价",
+        RegexOption.IGNORE_CASE
+    )
 
     private data class RawMatch(
         val value: Double,
@@ -198,11 +225,24 @@ object PriceParser {
         }
         val second = grouped.getOrNull(1)
         if (second != null && second.score >= MIN_SCORE && best.score - second.score < MIN_SCORE_GAP) {
+            val closeCandidates = grouped.filter {
+                it.score >= MIN_SCORE && best.score - it.score < MIN_SCORE_GAP
+            }.take(MAX_AMBIGUOUS_CANDIDATES)
+            val publicCandidates = closeCandidates.map { candidate ->
+                val raw = candidate.match.raw.trim()
+                PriceCandidate(
+                    value = candidate.match.value,
+                    label = candidateLabelRegex.find(raw)?.value,
+                    rawText = raw,
+                    bounds = ordered.getOrNull(candidate.match.blockIndex)?.bounds
+                )
+            }
             return PriceOutcome(
                 PriceOutcomeType.UNCERTAIN,
                 score = best.score,
                 rawText = best.match.raw + " / " + second.match.raw,
-                reason = "页面上有多个难以区分的主价格"
+                reason = ambiguousReason(publicCandidates),
+                ambiguousCandidates = publicCandidates
             )
         }
         return PriceOutcome(
@@ -221,6 +261,16 @@ object PriceParser {
         if (overlay.contains(block.centerX, block.centerY)) return true
         val area = block.width.toLong() * block.height.toLong()
         return area > 0 && block.intersectionArea(overlay) * 2 >= area
+    }
+
+    private fun ambiguousReason(candidates: List<PriceCandidate>): String {
+        if (candidates.size < 2) return "页面上有多个难以区分的主价格，无法确定实付价"
+        val described = candidates.joinToString("、") { candidate ->
+            val label = candidate.label?.takeIf { it.isNotBlank() } ?: "候选价"
+            val amount = BigDecimal.valueOf(candidate.value).stripTrailingZeros().toPlainString()
+            "$label ¥$amount"
+        }
+        return "检测到多个售价：$described，无法确定实付价"
     }
 
     private fun extractMatches(block: OcrBlock, blockIndex: Int): List<RawMatch> {

@@ -1,8 +1,11 @@
 package com.timeprice.app.domain.recognition
 
+import com.timeprice.app.domain.parser.PriceCandidate
+import java.math.BigDecimal
+
 /** App-owned semantic status. The Android screen-cast indicator is not controlled here. */
 enum class LiveRecognitionState {
-    SEARCHING, IDENTIFIED, UNAVAILABLE, CONFLICT, PAUSED
+    SEARCHING, IDENTIFIED, UNAVAILABLE, AMBIGUOUS, PAUSED
 }
 
 enum class StatusTone { ACTIVE, SUCCESS, QUIET, WARNING, PAUSED }
@@ -40,7 +43,31 @@ object StatusPresentationPolicy {
         StatusPresentation(LiveRecognitionState.UNAVAILABLE, "未识别到价格", null, StatusTone.QUIET)
 
     fun conflict(): StatusPresentation =
-        StatusPresentation(LiveRecognitionState.CONFLICT, "多个价格待确认", null, StatusTone.WARNING)
+        StatusPresentation(LiveRecognitionState.AMBIGUOUS, "多个价格待确认", null, StatusTone.WARNING)
+
+    /** Formal ambiguity result: retain every close candidate and the reason. */
+    fun conflict(candidates: List<PriceCandidate>, reason: String? = null): StatusPresentation {
+        val detail = ambiguityDetail(candidates).ifBlank {
+            reason?.takeIf { it.isNotBlank() } ?: "检测到多个当前售价，无法确定实付价"
+        }
+        return StatusPresentation(
+            state = LiveRecognitionState.AMBIGUOUS,
+            label = "多个价格待确认",
+            detail = detail,
+            tone = StatusTone.WARNING
+        )
+    }
+
+    fun ambiguityDetail(candidates: List<PriceCandidate>): String {
+        if (candidates.size < 2) return ""
+        val listed = candidates.take(4).joinToString("、") { candidate ->
+            val label = candidate.label?.takeIf { it.isNotBlank() } ?: "候选价"
+            val amount = BigDecimal.valueOf(candidate.value).stripTrailingZeros().toPlainString()
+            "$label ¥$amount"
+        }
+        val suffix = if (candidates.size > 4) "等 ${candidates.size} 个售价" else listed
+        return "检测到$suffix，无法确定实付价"
+    }
 
     fun paused(): StatusPresentation =
         StatusPresentation(LiveRecognitionState.PAUSED, "已暂停", null, StatusTone.PAUSED)
@@ -62,7 +89,7 @@ object StatusPresentationPolicy {
     fun notificationText(presentation: StatusPresentation): String = when (presentation.state) {
         LiveRecognitionState.IDENTIFIED -> presentation.detail?.takeIf { it.isNotBlank() }?.let { "已转换 · $it" } ?: "已转换"
         LiveRecognitionState.UNAVAILABLE -> presentation.detail ?: "未识别到价格"
-        LiveRecognitionState.CONFLICT -> "多个价格待确认"
+        LiveRecognitionState.AMBIGUOUS -> "多个价格待确认"
         LiveRecognitionState.PAUSED -> "已暂停"
         LiveRecognitionState.SEARCHING -> presentation.label
     }
