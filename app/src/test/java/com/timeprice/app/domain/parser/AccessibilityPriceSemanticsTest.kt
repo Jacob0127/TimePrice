@@ -95,6 +95,6 @@ class AccessibilityPriceSemanticsTest {
         val reader = java.io.File("src/main/java/com/timeprice/app/recognition/PriceAccessibilityReader.kt").readText()
         assertTrue(reader.contains("AccessibilityPriceLineAssembler.assemble(raw)"))
         assertTrue(reader.contains("DEFAULT_MAX_AGE_MS = 2500L"))
-        assertTrue(reader.contains("now - s.at > maxAgeMs"))
+        assertTrue(reader.contains("AccessibilitySnapshotPolicy.isFresh(attachedAt, s.at, System.currentTimeMillis(), maxAgeMs)"))
     }
 }

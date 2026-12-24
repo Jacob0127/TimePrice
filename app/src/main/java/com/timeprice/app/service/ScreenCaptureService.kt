@@ -51,6 +51,7 @@ import com.timeprice.app.domain.overlay.CompactWorkTimeFormatter
 import com.timeprice.app.domain.overlay.LivePricePolicy
 import com.timeprice.app.domain.overlay.LiveDisplayDecision
 import com.timeprice.app.domain.overlay.LiveDisplayTransition
+import com.timeprice.app.domain.overlay.PriceVisualStyle
 import com.timeprice.app.domain.parser.Bounds
 import com.timeprice.app.domain.parser.AmountBoundsResolver
 import com.timeprice.app.domain.parser.PriceDebouncer
@@ -83,6 +84,7 @@ import com.timeprice.app.recognition.OcrLine
 import com.timeprice.app.recognition.OwnAppVisibility
 import com.timeprice.app.recognition.ProtectedFrameDetector
 import com.timeprice.app.recognition.PriceAccessibilityReader
+import com.timeprice.app.recognition.PriceVisualStyleExtractor
 import com.timeprice.app.recognition.ScreenChange
 import com.timeprice.app.recognition.SourceAppResolver
 import kotlinx.coroutines.CancellationException
@@ -120,6 +122,9 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
     @Volatile private var cacheState = FastCacheState.empty
     @Volatile private var lastAccessibilityLine: Bounds? = null
     @Volatile private var opaqueCoverLastFrame = false
+    @Volatile private var currentVisualStyle: PriceVisualStyle? = null
+    @Volatile private var styledPrice: Double? = null
+    @Volatile private var styledAnchor: Bounds? = null
     @Volatile private var frameSignature: String = ""
     @Volatile private var counters = RecognitionCounters()
     @Volatile private var lastProbeAtMs = 0L
@@ -814,7 +819,15 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                         if (cacheState.accepting) {
                             cacheState = cacheState.copy(settingsVersion = recognitionSettingsVersion())
                         }
-                        handleCommitted(precise, blocks, generation, fromCache = reusedOutcome != null)
+                        val visualStyle = if (precise.type == PriceOutcomeType.PRICE) {
+                            resolveVisualStyle(
+                                bitmap,
+                                precise.price ?: 0.0,
+                                precise.amountBounds ?: precise.priceBounds,
+                                precise.rawText
+                            )
+                        } else null
+                        handleCommitted(precise, blocks, generation, fromCache = reusedOutcome != null, visualStyle = visualStyle)
                     }
                 }
                 update.pendingConfirmation -> {
@@ -876,7 +889,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                                     // the readable result through short recognition gaps.
                                     overlay.showPrice(previous.price, repository.settings.value, displayAnchor)
                                     updateStatusQuietly(StatusPresentationPolicy.identified(
-                                        CompactWorkTimeFormatter.duration(WorkTimeCalculator.calculate(previous.price, repository.settings.value).roundedMinutes)
+                                        CompactWorkTimeFormatter.inlineDuration(WorkTimeCalculator.calculate(previous.price, repository.settings.value).roundedMinutes)
                                     ))
                                 } else {
                                 // The old anchor was not observed in this frame.
@@ -1031,7 +1044,35 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         if (!keepLatestSemantic) {
             lastKnownSemantic = null
             verifiedAmountAnchor = null
+            currentVisualStyle = null
+            styledPrice = null
+            styledAnchor = null
         }
+    }
+
+    /** Samples style from the just-authorized frame into process memory only. */
+    private fun resolveVisualStyle(
+        bitmap: Bitmap,
+        price: Double,
+        frameAnchor: Bounds?,
+        amountText: String
+    ): PriceVisualStyle {
+        val existing = currentVisualStyle
+        val oldAnchor = styledAnchor
+        if (existing != null && styledPrice == price && oldAnchor != null && frameAnchor != null &&
+            kotlin.math.abs(oldAnchor.left - frameAnchor.left) <= 2 &&
+            kotlin.math.abs(oldAnchor.top - frameAnchor.top) <= 2 &&
+            kotlin.math.abs(oldAnchor.right - frameAnchor.right) <= 2 &&
+            kotlin.math.abs(oldAnchor.bottom - frameAnchor.bottom) <= 2
+        ) return existing
+        val sampled = PriceVisualStyleExtractor.extract(bitmap, frameAnchor, amountText)
+        currentVisualStyle = sampled
+        styledPrice = price
+        styledAnchor = frameAnchor
+        if (sampled.isDegraded) {
+            Log.i(TAG, "原位样式安全降级: ${sampled.fallbackReason ?: "未知原因"}")
+        }
+        return sampled
     }
 
     private fun applyStatus(presentation: StatusPresentation) {
@@ -1076,7 +1117,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         blocks: List<com.timeprice.app.domain.parser.OcrBlock>,
         generation: Int,
         fromAccessibility: Boolean = false,
-        fromCache: Boolean = false
+        fromCache: Boolean = false,
+        visualStyle: PriceVisualStyle? = null
     ) {
         if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked || deviceLockedBlocked ||
             repository.recognition.value.status != RecognitionStatus.RUNNING
@@ -1120,7 +1162,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                 }
                 overlay.showPrice(previous.price, repository.settings.value, displayAnchor)
                 updateStatusQuietly(StatusPresentationPolicy.identified(
-                    CompactWorkTimeFormatter.duration(WorkTimeCalculator.calculate(previous.price, repository.settings.value).roundedMinutes)
+                    CompactWorkTimeFormatter.inlineDuration(WorkTimeCalculator.calculate(previous.price, repository.settings.value).roundedMinutes)
                 ))
                 repository.updateRecognition { it.copy(message = "正在等待价格变化，当前结果保持显示", overlayAttached = overlay.isAttached) }
                 return
@@ -1214,7 +1256,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                 displayAnchor = null
             }
         }
-        if (confirmedView != null) overlay.showPrice(price, settings, displayAnchor)
+        if (confirmedView != null) overlay.showPrice(price, settings, displayAnchor, visualStyle)
         else if (fromAccessibility) return
         repository.updateRecognition {
             it.copy(
@@ -1235,7 +1277,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
             )
         }
         updateNotification()
-        applyStatus(StatusPresentationPolicy.identified(CompactWorkTimeFormatter.duration(calculation.roundedMinutes), fromCache))
+        applyStatus(StatusPresentationPolicy.identified(CompactWorkTimeFormatter.inlineDuration(calculation.roundedMinutes), fromCache))
         if (repository.preferences.value.historyEnabled && !fromCache) {
             val now = System.currentTimeMillis()
             val priceKey = PriceDebouncer.priceKeyOf(outcome)
@@ -1745,7 +1787,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         val price = lastPrice ?: return
         val calc = WorkTimeCalculator.calculate(price, repository.settings.value)
         repository.updateRecognition { it.copy(activeWorkMinutes = calc.roundedMinutes) }
-        applyStatus(StatusPresentationPolicy.identified(CompactWorkTimeFormatter.duration(calc.roundedMinutes)))
+        applyStatus(StatusPresentationPolicy.identified(CompactWorkTimeFormatter.inlineDuration(calc.roundedMinutes)))
     }
 
     private fun stopFromUser() {

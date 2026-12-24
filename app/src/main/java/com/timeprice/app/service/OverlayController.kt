@@ -24,6 +24,10 @@ import com.timeprice.app.domain.model.UserSettings
 import com.timeprice.app.domain.overlay.CompactWorkTimeFormatter
 import com.timeprice.app.domain.overlay.CoverLayout
 import com.timeprice.app.domain.overlay.FloatingLabelLayout
+import com.timeprice.app.domain.overlay.InlinePriceTextFitter
+import com.timeprice.app.domain.overlay.PriceBackgroundKind
+import com.timeprice.app.domain.overlay.PriceFontWeight
+import com.timeprice.app.domain.overlay.PriceVisualStyle
 import com.timeprice.app.domain.parser.Bounds
 import kotlin.math.abs
 import kotlin.math.max
@@ -48,7 +52,12 @@ class OverlayController(
     }
 
     private enum class Phase { SEARCHING, WAITING_FOR_PAGE, PRICE, UNKNOWN, PAUSED, PROTECTED }
-    private data class PriceResult(val price: Double, val settings: UserSettings, val anchor: Bounds?)
+    private data class PriceResult(
+        val price: Double,
+        val settings: UserSettings,
+        val anchor: Bounds?,
+        val visualStyle: PriceVisualStyle?
+    )
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val host = FrameLayout(context)
@@ -265,23 +274,34 @@ class OverlayController(
     fun showUnknown() = hide(Phase.UNKNOWN)
     fun showPaused() = hide(Phase.PAUSED)
 
-    fun showPrice(price: Double, settings: UserSettings, screenAnchor: Bounds? = null) {
+    fun showPrice(
+        price: Double,
+        settings: UserSettings,
+        screenAnchor: Bounds? = null,
+        visualStyle: PriceVisualStyle? = null
+    ) {
+        val previousStyle = result?.visualStyle?.takeIf { result?.price == price }
         phase = Phase.PRICE
-        result = PriceResult(price, settings, screenAnchor)
+        result = PriceResult(price, settings, screenAnchor, visualStyle ?: previousStyle)
         render()
     }
 
     private fun render() {
         val current = result?.takeIf { phase == Phase.PRICE } ?: run { hideWindow(); return }
         val calculated = WorkTimeCalculator.calculate(current.price, current.settings)
-        val daysValue = CompactWorkTimeFormatter.workDays(calculated.workDays)
-        val durationValue = CompactWorkTimeFormatter.duration(calculated.roundedMinutes)
-        val primary = if (displayMode == DisplayMode.WORK_DAYS) daysValue else durationValue
-        activeText = "≈ " + primary
+        val daysInline = CompactWorkTimeFormatter.inlineWorkDays(calculated.workDays)
+        val durationInline = CompactWorkTimeFormatter.inlineDuration(calculated.roundedMinutes)
+        val primaryInline = if (displayMode == DisplayMode.WORK_DAYS) daysInline else durationInline
+        val primaryDetail = if (displayMode == DisplayMode.WORK_DAYS) {
+            "约 " + CompactWorkTimeFormatter.workDays(calculated.workDays)
+        } else {
+            "约 " + CompactWorkTimeFormatter.duration(calculated.roundedMinutes)
+        }
+        activeText = primaryInline
         label.text = activeText
-        label.contentDescription = "相当于 " + primary + "，点按查看详情"
+        label.contentDescription = "相当于 $primaryDetail，点按查看详情"
         primaryLabel.text = if (displayMode == DisplayMode.WORK_TIME) "需要工作" else "相当于"
-        primaryText.text = primary
+        primaryText.text = primaryDetail
         priceText.text = "商品价格    " + WorkTimeCalculator.formatCurrency(current.price)
         rateText.text = "个人时薪    " + WorkTimeCalculator.formatHourly(current.settings.hourlyRate)
         daysText.text = if (displayMode == DisplayMode.WORK_TIME) "折算工作日  " + WorkTimeCalculator.formatWorkDays(calculated.workDays)
@@ -305,6 +325,9 @@ class OverlayController(
         label.minHeight = dp(40)
         label.maxLines = 2
         label.elevation = dp(4).toFloat()
+        label.scaleX = 1f
+        label.letterSpacing = 0f
+        label.paint.isFakeBoldText = false
         label.setTypeface(Typeface.create("sans-serif", Typeface.BOLD))
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
         label.background = GradientDrawable().apply {
@@ -338,6 +361,11 @@ class OverlayController(
         // edges. The work time is drawn inside that same opaque rectangle.
         val cover = CoverLayout.bounds(anchor, screen.x, screen.y, dp(COVER_PAD_X_DP), dp(COVER_PAD_Y_DP))
             ?: run { hideWindow(); return }
+        val style = result?.visualStyle
+        if (style != null) {
+            showStyledOpaqueLabel(anchor, cover, style)
+            return
+        }
         val coverHeight = cover.height
         val coverWidth = cover.width
         // Fit the complete time inside the real price bounds; never truncate.
@@ -356,6 +384,9 @@ class OverlayController(
             setColor(Color.rgb(23, 49, 43))
         }
         label.elevation = 0f
+        label.scaleX = 1f
+        label.letterSpacing = 0f
+        label.paint.isFakeBoldText = false
         params.width = coverWidth
         params.height = coverHeight
         params.x = cover.left
@@ -368,6 +399,80 @@ class OverlayController(
             updateWindow()
             lastBounds = cover
         }
+    }
+
+    /**
+     * Draws the compact time in the sampled original amount's color, background,
+     * size, weight, width tendency and baseline. The rectangle is always opaque;
+     * degraded styles carry adaptive solid colors instead of a transparent patch.
+     */
+    private fun showStyledOpaqueLabel(anchor: Bounds, cover: Bounds, style: PriceVisualStyle) {
+        card.visibility = View.GONE
+        label.visibility = View.VISIBLE
+        label.text = activeText
+        label.includeFontPadding = false
+        label.maxLines = 1
+        label.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        label.layoutParams = FrameLayout.LayoutParams(MATCH, MATCH)
+        label.minHeight = 0
+        label.elevation = 0f
+        label.letterSpacing = 0f
+        label.paint.isFakeBoldText = false
+        label.typeface = styledTypeface(style)
+        label.setTextColor(style.foregroundArgb)
+        label.background = if (style.backgroundKind == PriceBackgroundKind.GRADIENT && style.backgroundEndArgb != null) {
+            GradientDrawable(
+                if (style.gradientVertical) GradientDrawable.Orientation.TOP_BOTTOM else GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(style.backgroundArgb, style.backgroundEndArgb)
+            ).apply { cornerRadius = style.cornerRadiusPx }
+        } else {
+            GradientDrawable().apply {
+                cornerRadius = style.cornerRadiusPx
+                setColor(style.backgroundArgb)
+            }
+        }
+        val availableWidth = max(1f, cover.width - dp(1).coerceAtLeast(1).toFloat())
+        val fitted = InlinePriceTextFitter.fit(
+            text = activeText,
+            preferredSizePx = style.textSizePx,
+            maxWidthPx = availableWidth,
+            maxHeightPx = cover.height.toFloat(),
+            minReadablePx = max(sp(12f), style.textSizePx * 0.42f)
+        )
+        label.setTextSize(TypedValue.COMPLEX_UNIT_PX, fitted.textSizePx)
+        val measured = label.paint.measureText(activeText).coerceAtLeast(1f)
+        val correctedScale = if (measured * fitted.horizontalScale > availableWidth) {
+            (availableWidth / measured).coerceIn(0.72f, fitted.horizontalScale)
+        } else fitted.horizontalScale
+        label.pivotX = cover.width / 2f
+        label.pivotY = cover.height / 2f
+        label.scaleX = correctedScale
+        val metrics = label.paint.fontMetrics
+        val minBaseline = (-metrics.ascent + 1f).coerceAtMost(cover.height - 1f)
+        val maxBaseline = (cover.height - metrics.descent - 1f).coerceAtLeast(minBaseline)
+        val targetBaseline = (style.baselineOffsetPx + (anchor.top - cover.top)).coerceIn(minBaseline, maxBaseline)
+        val ascent = metrics.ascent
+        val desiredTopPadding = (targetBaseline + ascent).toInt().coerceIn(0, max(0, cover.height - 1))
+        label.setPadding(0, desiredTopPadding, 0, 0)
+        params.width = cover.width
+        params.height = cover.height
+        params.x = cover.left
+        params.y = cover.top
+        params.alpha = 1f
+        if (attachWindow()) {
+            label.requestLayout()
+            updateWindow()
+            lastBounds = cover
+        }
+    }
+
+    private fun styledTypeface(style: PriceVisualStyle): Typeface = when (style.fontWeight) {
+        PriceFontWeight.BOLD -> Typeface.create(style.fontFamily, Typeface.BOLD)
+        PriceFontWeight.MEDIUM -> Typeface.create(
+            if (style.fontFamily.contains("condensed")) "sans-serif-condensed" else "sans-serif-medium",
+            Typeface.NORMAL
+        )
+        PriceFontWeight.NORMAL -> Typeface.create(style.fontFamily, Typeface.NORMAL)
     }
 
     /** Largest font size up to preferred whose complete text fits the width. */

@@ -104,6 +104,9 @@ class TrustedPriceEvaluator(
         val chosen = semantic.firstOrNull {
             PriceSemanticClassifier.normalized(it.value) == PriceSemanticClassifier.normalized(outcome.price!!)
         } ?: return null
+        // Returning from 100 back to 680 must come from current semantics,
+        // never from an older 680 mapping left in the TTL window.
+        cache.discardOtherPrices(chosen.value)
         val key = SemanticContextKey.of(chosen, frameSignature, emptyList())
         cache.put(outcome, chosen.line, key, settingsVersion, nowMs)
         // The second cache level is keyed by visible semantic content only.

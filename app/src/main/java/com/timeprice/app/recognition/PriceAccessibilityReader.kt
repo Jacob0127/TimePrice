@@ -11,6 +11,7 @@ import com.timeprice.app.domain.parser.AccessibilityPriceLineAssembler
 import com.timeprice.app.domain.parser.Bounds
 import com.timeprice.app.domain.parser.OcrBlock
 import com.timeprice.app.domain.parser.PriceParser
+import com.timeprice.app.domain.recognition.AccessibilitySnapshotPolicy
 
 /**
  * Optional, local source of already-rendered price text. Used only after the
@@ -146,9 +147,7 @@ class PriceAccessibilityReader : AccessibilityService() {
         fun snapshot(maxAgeMs: Long = DEFAULT_MAX_AGE_MS): Snapshot? {
             if (!connected) return null
             val s = latest ?: return null
-            if (s.at < attachedAt || s.at <= 0L) return null
-            val now = System.currentTimeMillis()
-            if (maxAgeMs > 0L && now - s.at > maxAgeMs) return null
+            if (!AccessibilitySnapshotPolicy.isFresh(attachedAt, s.at, System.currentTimeMillis(), maxAgeMs)) return null
             return s
         }
         fun clear() { latest = null }

@@ -161,6 +161,12 @@ class VerifiedPriceCache(
     @Synchronized fun clear() = entries.clear()
     @Synchronized fun size(): Int = entries.size
 
+    /** A newly confirmed live price retires mappings for other values on the previous page. */
+    @Synchronized fun discardOtherPrices(confirmedPrice: Double) {
+        val keep = PriceSemanticClassifier.normalized(confirmedPrice)
+        entries.entries.removeAll { entry -> PriceSemanticClassifier.normalized(entry.value.price) != keep }
+    }
+
     @Synchronized fun put(outcome: PriceOutcome, line: SemanticPriceLine, settingsVersion: String, nowMs: Long) {
         if (outcome.type != PriceOutcomeType.PRICE || outcome.price == null || outcome.price <= 0.0) return
         val key = keyFor(outcome.price, line, settingsVersion)

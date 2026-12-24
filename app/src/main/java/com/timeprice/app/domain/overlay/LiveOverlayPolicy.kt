@@ -235,6 +235,22 @@ object LivePricePolicy {
 
 /** Short, high-contrast wording for the price-adjacent label. */
 object CompactWorkTimeFormatter {
+    /** In-place typography: no spaces and explicit 时/分 units, e.g. 9时58分 / 48分 / 10时. */
+    fun inlineDuration(minutes: Long): String {
+        if (minutes <= 0L) return "不足1分"
+        if (minutes < 60L) return "${minutes}分"
+        val hours = minutes / 60L
+        val rest = minutes % 60L
+        return if (rest == 0L) "${hours}时" else "${hours}时${rest}分"
+    }
+
+    fun inlineWorkDays(days: Double): String {
+        if (!days.isFinite() || days <= 0.0) return "不足0.01天"
+        val rounded = BigDecimal.valueOf(days).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros()
+        if (rounded.signum() == 0) return "不足0.01天"
+        return rounded.toPlainString() + "天"
+    }
+
     fun duration(minutes: Long): String {
         if (minutes <= 0L) return "不足1分钟"
         if (minutes < 60L) return "$minutes 分钟"
