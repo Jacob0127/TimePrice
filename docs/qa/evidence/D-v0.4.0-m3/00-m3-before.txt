@@ -1,0 +1,12 @@
+M3
+17
+37
+arm64-v8a
+Physical size: 800x1280
+Physical density: 213
+60000
+null
+1
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+null

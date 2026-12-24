@@ -1,0 +1,17 @@
+Starting: Intent { cmp=com.timeprice.qa.fixture/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.timeprice.qa.fixture/.MainActivity
+TotalTime: 518
+WaitTime: 529
+Complete
+CAPTURE_12:35:56
+    <long name="active_minutes" value="2333" />
+    <string name="recognition_message">已识别当前售价，换算结果已更新；旁注模式不遮挡原价（价格读取未授权）</string>
+    <string name="active_product">静音保温杯</string>
+    <boolean name="history_enabled" value="false" />
+    <boolean name="auto_recognition" value="true" />
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price">680.0</string>
+    <boolean name="foreground_alive" value="true" />
+    <boolean name="overlay_attached" value="true" />

@@ -1,0 +1,10 @@
+  mCurrentFocus=Window{afdf9d4 u0 SystemUIDialog}, [type=2017, isChildWindow=false]-[Surface(name=VRI-*Title#844)/@0x27f0588]
+  mFocusedApp=ActivityRecord{170166406 u0 com.android.systemui/.mediaprojection.permission.MediaProjectionPermissionActivity t9 d0}
+    <string name="recognition_message">时价在前台，已暂停识别；打开购物或测试页面后自动开始</string>
+    <boolean name="auto_recognition" value="true" />
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+    packageName: com.timeprice.app
+    type: TYPE_SCREEN_CAPTURE
+    mSession: ContentRecordingSession { taskId = -1, recordingOwnerUid = 0, virtualDisplayId = 4, contentToRecord = RECORD_CONTENT_DISPLAY, displayToRecord = 0, tokenToRecord = null, waitingForConsent = false, targetUid = -1 }

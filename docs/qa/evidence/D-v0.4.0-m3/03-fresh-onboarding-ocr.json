@@ -1,0 +1,147 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.4.0-m3\\03-fresh-onboarding.png",
+    "rows": [
+      {
+        "text": "12:25",
+        "score": 0.9913,
+        "left": 17,
+        "top": 2,
+        "right": 101,
+        "bottom": 29,
+        "cx": 59,
+        "cy": 16
+      },
+      {
+        "text": "82",
+        "score": 0.7875,
+        "left": 1210,
+        "top": 5,
+        "right": 1252,
+        "bottom": 27,
+        "cx": 1231,
+        "cy": 16
+      },
+      {
+        "text": "时价",
+        "score": 0.9999,
+        "left": 96,
+        "top": 71,
+        "right": 156,
+        "bottom": 105,
+        "cx": 126,
+        "cy": 88
+      },
+      {
+        "text": "TIMEPRICE",
+        "score": 0.9909,
+        "left": 97,
+        "top": 104,
+        "right": 194,
+        "bottom": 124,
+        "cx": 146,
+        "cy": 114
+      },
+      {
+        "text": "先认识一下",
+        "score": 0.9997,
+        "left": 29,
+        "top": 171,
+        "right": 223,
+        "bottom": 215,
+        "cx": 126,
+        "cy": 193
+      },
+      {
+        "text": "你的时间。",
+        "score": 0.9986,
+        "left": 29,
+        "top": 220,
+        "right": 199,
+        "bottom": 264,
+        "cx": 114,
+        "cy": 242
+      },
+      {
+        "text": "填好工资与排班，时价会把商品标价换成一件事：买下它，你要工作多久。",
+        "score": 0.9987,
+        "left": 27,
+        "top": 282,
+        "right": 711,
+        "bottom": 310,
+        "cx": 369,
+        "cy": 296
+      },
+      {
+        "text": "关于你",
+        "score": 0.9994,
+        "left": 54,
+        "top": 375,
+        "right": 138,
+        "bottom": 410,
+        "cx": 96,
+        "cy": 392
+      },
+      {
+        "text": "以下都是必填项，之后随时可以修改。",
+        "score": 0.9996,
+        "left": 55,
+        "top": 413,
+        "right": 304,
+        "bottom": 436,
+        "cx": 180,
+        "cy": 424
+      },
+      {
+        "text": "计算方式",
+        "score": 0.9997,
+        "left": 57,
+        "top": 457,
+        "right": 126,
+        "bottom": 481,
+        "cx": 92,
+        "cy": 469
+      },
+      {
+        "text": "按月薪换算",
+        "score": 0.9985,
+        "left": 298,
+        "top": 510,
+        "right": 391,
+        "bottom": 537,
+        "cx": 344,
+        "cy": 524
+      },
+      {
+        "text": "直接填时薪",
+        "score": 0.9974,
+        "left": 892,
+        "top": 511,
+        "right": 981,
+        "bottom": 535,
+        "cx": 936,
+        "cy": 523
+      },
+      {
+        "text": "月收入",
+        "score": 1.0,
+        "left": 73,
+        "top": 611,
+        "right": 145,
+        "bottom": 646,
+        "cx": 109,
+        "cy": 628
+      },
+      {
+        "text": "每天实际工作多久",
+        "score": 0.9998,
+        "left": 77,
+        "top": 721,
+        "right": 246,
+        "bottom": 748,
+        "cx": 162,
+        "cy": 734
+      }
+    ]
+  }
+]

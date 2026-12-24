@@ -1,0 +1,8 @@
+package: com.timeprice.app
+uses-permission: name='android.permission.SYSTEM_ALERT_WINDOW'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.PACKAGE_USAGE_STATS'
+permission: com.timeprice.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='com.timeprice.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'

@@ -1,0 +1,51 @@
+TAP_680_TO_100_12:47:30
+SAMPLE_12:47:30
+    <long name="active_minutes" value="2333" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <string name="active_price">680.0</string>
+    <boolean name="overlay_attached" value="true" />
+SAMPLE_12:47:32
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">已发现新价格，正在重新测量金额位置</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:47:33
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">正在确认价格，请保持页面稳定</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:47:34
+    <long name="active_minutes" value="343" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <string name="active_price">100.0</string>
+    <boolean name="overlay_attached" value="true" />
+SAMPLE_12:47:35
+    <long name="active_minutes" value="343" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <string name="active_price">100.0</string>
+    <boolean name="overlay_attached" value="true" />
+SAMPLE_12:47:36
+    <long name="active_minutes" value="343" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <string name="active_price">100.0</string>
+    <boolean name="overlay_attached" value="true" />
+SAMPLE_12:47:37
+    <long name="active_minutes" value="343" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <string name="active_price">100.0</string>
+    <boolean name="overlay_attached" value="true" />
+SAMPLE_12:47:38
+    <long name="active_minutes" value="343" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <string name="active_price">100.0</string>
+    <boolean name="overlay_attached" value="true" />
+SAMPLE_12:47:40
+    <long name="active_minutes" value="343" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <string name="active_price">100.0</string>
+    <boolean name="overlay_attached" value="true" />
+SAMPLE_12:47:41
+    <long name="active_minutes" value="343" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <string name="active_price">100.0</string>
+    <boolean name="overlay_attached" value="true" />

@@ -1,0 +1,217 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.4.0-m3\\12-home-lower-before-start.png",
+    "rows": [
+      {
+        "text": "12:31@",
+        "score": 0.9113,
+        "left": 18,
+        "top": 4,
+        "right": 101,
+        "bottom": 28,
+        "cx": 60,
+        "cy": 16
+      },
+      {
+        "text": "83",
+        "score": 0.9343,
+        "left": 1210,
+        "top": 5,
+        "right": 1252,
+        "bottom": 27,
+        "cx": 1231,
+        "cy": 16
+      },
+      {
+        "text": "T/V1/ 1IH",
+        "score": 0.6818,
+        "left": 53,
+        "top": 30,
+        "right": 111,
+        "bottom": 40,
+        "cx": 82,
+        "cy": 35
+      },
+      {
+        "text": "￥输入商品价格，比如680",
+        "score": 0.9801,
+        "left": 68,
+        "top": 85,
+        "right": 324,
+        "bottom": 112,
+        "cx": 196,
+        "cy": 98
+      },
+      {
+        "text": "人民币",
+        "score": 0.9998,
+        "left": 1160,
+        "top": 86,
+        "right": 1213,
+        "bottom": 112,
+        "cx": 1186,
+        "cy": 99
+      },
+      {
+        "text": "自动识别",
+        "score": 0.9999,
+        "left": 30,
+        "top": 187,
+        "right": 96,
+        "bottom": 211,
+        "cx": 63,
+        "cy": 199
+      },
+      {
+        "text": "·未开启",
+        "score": 0.8795,
+        "left": 61,
+        "top": 250,
+        "right": 131,
+        "bottom": 275,
+        "cx": 96,
+        "cy": 262
+      },
+      {
+        "text": "自动识别尚未开启",
+        "score": 0.9997,
+        "left": 51,
+        "top": 293,
+        "right": 197,
+        "bottom": 316,
+        "cx": 124,
+        "cy": 304
+      },
+      {
+        "text": "金额标注·旁注回退 (价格读取未授权)",
+        "score": 0.9737,
+        "left": 50,
+        "top": 340,
+        "right": 360,
+        "bottom": 366,
+        "cx": 205,
+        "cy": 353
+      },
+      {
+        "text": "未显示",
+        "score": 0.9992,
+        "left": 1174,
+        "top": 340,
+        "right": 1235,
+        "bottom": 368,
+        "cx": 1204,
+        "cy": 354
+      },
+      {
+        "text": "查看识别服务",
+        "score": 0.9996,
+        "left": 289,
+        "top": 408,
+        "right": 395,
+        "bottom": 432,
+        "cx": 342,
+        "cy": 420
+      },
+      {
+        "text": "识别记录",
+        "score": 0.999,
+        "left": 901,
+        "top": 408,
+        "right": 975,
+        "bottom": 433,
+        "cx": 938,
+        "cy": 420
+      },
+      {
+        "text": "你的排班",
+        "score": 0.9998,
+        "left": 29,
+        "top": 504,
+        "right": 97,
+        "bottom": 528,
+        "cx": 63,
+        "cy": 516
+      },
+      {
+        "text": "每日工作时间",
+        "score": 0.9995,
+        "left": 666,
+        "top": 555,
+        "right": 762,
+        "bottom": 579,
+        "cx": 714,
+        "cy": 567
+      },
+      {
+        "text": "当前月收入",
+        "score": 1.0,
+        "left": 45,
+        "top": 556,
+        "right": 125,
+        "bottom": 580,
+        "cx": 85,
+        "cy": 568
+      },
+      {
+        "text": "￥5000",
+        "score": 0.9386,
+        "left": 44,
+        "top": 585,
+        "right": 110,
+        "bottom": 610,
+        "cx": 77,
+        "cy": 598
+      },
+      {
+        "text": "12小时",
+        "score": 0.9998,
+        "left": 666,
+        "top": 587,
+        "right": 743,
+        "bottom": 615,
+        "cx": 704,
+        "cy": 601
+      },
+      {
+        "text": "三",
+        "score": 0.987,
+        "left": 1041,
+        "top": 697,
+        "right": 1069,
+        "bottom": 723,
+        "cx": 1055,
+        "cy": 710
+      },
+      {
+        "text": "记录",
+        "score": 0.9997,
+        "left": 623,
+        "top": 728,
+        "right": 658,
+        "bottom": 752,
+        "cx": 640,
+        "cy": 740
+      },
+      {
+        "text": "设置",
+        "score": 0.9988,
+        "left": 1036,
+        "top": 729,
+        "right": 1072,
+        "bottom": 756,
+        "cx": 1054,
+        "cy": 742
+      },
+      {
+        "text": "首页",
+        "score": 0.9997,
+        "left": 209,
+        "top": 730,
+        "right": 243,
+        "bottom": 754,
+        "cx": 226,
+        "cy": 742
+      }
+    ]
+  }
+]

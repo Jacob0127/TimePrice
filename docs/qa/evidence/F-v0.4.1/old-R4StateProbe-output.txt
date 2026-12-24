@@ -1,0 +1,17 @@
+PASS	gate-first-allowed	revision0 identityA -> true,false,false
+PASS	gate-identity-change-allowed-once	same revision new identity -> true,false
+PASS	gate-major-revision-change-allowed-once	new revision same identity -> true,false
+PASS	gate-reset-reopens	reset then same pair -> true
+PASS	gate-changed-identity-reopens	same revision A,B,A -> true,true,true
+PASS	lock-initial-clear	DeviceLockState(interactive=true, locked=false)
+PASS	lock-screen-off-blocks	DeviceLockState(interactive=false, locked=true)
+PASS	lock-screen-on-keeps-locked	DeviceLockState(interactive=true, locked=true)
+PASS	lock-user-present-clears	DeviceLockState(interactive=true, locked=false)
+PASS	lock-system-probe-wins	DeviceLockState(interactive=false, locked=false)
+PASS	protected-three-black-frames-stop	black sequence=1,2,3 stop=false,false,true
+PASS	protected-bright-resets	bright suspicious=false consecutive=0 nextBlack=1
+PASS	protected-normal-dark-ui-not-black	darkUi mean=20.0 suspicious=false
+PASS	luma-first-same-not-major	first=ScreenChangeDetails(change=FIRST, meanDifference=0.0, changedFraction=0.0) same=ScreenChangeDetails(change=SAME, meanDifference=0.0, changedFraction=0.0)
+PASS	luma-minor-change-not-major	ScreenChangeDetails(change=CHANGED, meanDifference=0.03761574074074074, changedFraction=2.8935185185185184E-4)
+PASS	luma-large-layout-change-major	ScreenChangeDetails(change=CHANGED, meanDifference=44.985532407407405, changedFraction=0.5)
+# SUMMARY pass=16 fail=0

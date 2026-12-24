@@ -1,0 +1,217 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.4.0-m3\\18-normal680-side-note.png",
+    "rows": [
+      {
+        "text": "12:35",
+        "score": 0.994,
+        "left": 17,
+        "top": 4,
+        "right": 75,
+        "bottom": 28,
+        "cx": 46,
+        "cy": 16
+      },
+      {
+        "text": "00:49",
+        "score": 0.9992,
+        "left": 85,
+        "top": 4,
+        "right": 163,
+        "bottom": 28,
+        "cx": 124,
+        "cy": 16
+      },
+      {
+        "text": "844",
+        "score": 0.8829,
+        "left": 1211,
+        "top": 7,
+        "right": 1250,
+        "bottom": 25,
+        "cx": 1230,
+        "cy": 16
+      },
+      {
+        "text": "TIMEPRICE·QAFIXTURE",
+        "score": 0.9892,
+        "left": 430,
+        "top": 58,
+        "right": 671,
+        "bottom": 81,
+        "cx": 550,
+        "cy": 70
+      },
+      {
+        "text": "场景A·普通商品",
+        "score": 0.9979,
+        "left": 430,
+        "top": 88,
+        "right": 627,
+        "bottom": 121,
+        "cx": 528,
+        "cy": 104
+      },
+      {
+        "text": "商品名称：静音保温杯",
+        "score": 0.9976,
+        "left": 433,
+        "top": 148,
+        "right": 804,
+        "bottom": 187,
+        "cx": 618,
+        "cy": 168
+      },
+      {
+        "text": "到手价：",
+        "score": 0.9977,
+        "left": 492,
+        "top": 245,
+        "right": 748,
+        "bottom": 323,
+        "cx": 620,
+        "cy": 284
+      },
+      {
+        "text": "已转换",
+        "score": 0.9971,
+        "left": 1162,
+        "top": 273,
+        "right": 1215,
+        "bottom": 298,
+        "cx": 1188,
+        "cy": 286
+      },
+      {
+        "text": "38时53分",
+        "score": 0.9995,
+        "left": 1161,
+        "top": 296,
+        "right": 1222,
+        "bottom": 320,
+        "cx": 1192,
+        "cy": 308
+      },
+      {
+        "text": "?680",
+        "score": 0.8371,
+        "left": 554,
+        "top": 346,
+        "right": 730,
+        "bottom": 412,
+        "cx": 642,
+        "cy": 379
+      },
+      {
+        "text": "38时53分",
+        "score": 0.9995,
+        "left": 740,
+        "top": 366,
+        "right": 828,
+        "bottom": 393,
+        "cx": 784,
+        "cy": 380
+      },
+      {
+        "text": "QA场景控制",
+        "score": 0.9994,
+        "left": 428,
+        "top": 476,
+        "right": 536,
+        "bottom": 504,
+        "cx": 482,
+        "cy": 490
+      },
+      {
+        "text": "普通商品",
+        "score": 0.9983,
+        "left": 454,
+        "top": 529,
+        "right": 549,
+        "bottom": 563,
+        "cx": 502,
+        "cy": 546
+      },
+      {
+        "text": "低价商品",
+        "score": 0.9995,
+        "left": 593,
+        "top": 531,
+        "right": 687,
+        "bottom": 563,
+        "cx": 640,
+        "cy": 547
+      },
+      {
+        "text": "混合干扰",
+        "score": 0.997,
+        "left": 732,
+        "top": 531,
+        "right": 826,
+        "bottom": 563,
+        "cx": 779,
+        "cy": 547
+      },
+      {
+        "text": "动态变化",
+        "score": 0.9997,
+        "left": 592,
+        "top": 606,
+        "right": 687,
+        "bottom": 637,
+        "cx": 640,
+        "cy": 622
+      },
+      {
+        "text": "空白页面",
+        "score": 0.9991,
+        "left": 731,
+        "top": 607,
+        "right": 826,
+        "bottom": 638,
+        "cx": 778,
+        "cy": 622
+      },
+      {
+        "text": "不明确页",
+        "score": 0.9999,
+        "left": 455,
+        "top": 608,
+        "right": 548,
+        "bottom": 636,
+        "cx": 502,
+        "cy": 622
+      },
+      {
+        "text": "禁止截屏",
+        "score": 0.9978,
+        "left": 489,
+        "top": 681,
+        "right": 584,
+        "bottom": 712,
+        "cx": 536,
+        "cy": 696
+      },
+      {
+        "text": "重置夹具",
+        "score": 0.9986,
+        "left": 699,
+        "top": 683,
+        "right": 791,
+        "bottom": 711,
+        "cx": 745,
+        "cy": 697
+      },
+      {
+        "text": "仅用于本地QA测试·无网络权限",
+        "score": 0.9991,
+        "left": 517,
+        "top": 748,
+        "right": 766,
+        "bottom": 768,
+        "cx": 642,
+        "cy": 758
+      }
+    ]
+  }
+]

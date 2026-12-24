@@ -1,0 +1,7 @@
+TAP_LOW_12:44:48
+T1_12:44:49
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">已发现新价格，正在重新测量金额位置</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />

@@ -1,0 +1,117 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.4.0-m3\\16-media-dropdown-m3.png",
+    "rows": [
+      {
+        "text": "12:34",
+        "score": 0.9817,
+        "left": 17,
+        "top": 1,
+        "right": 99,
+        "bottom": 28,
+        "cx": 58,
+        "cy": 14
+      },
+      {
+        "text": "834",
+        "score": 0.8117,
+        "left": 1213,
+        "top": 7,
+        "right": 1249,
+        "bottom": 25,
+        "cx": 1231,
+        "cy": 16
+      },
+      {
+        "text": "要与“时价\"共享屏幕吗？",
+        "score": 0.9579,
+        "left": 470,
+        "top": 237,
+        "right": 795,
+        "bottom": 270,
+        "cx": 632,
+        "cy": 254
+      },
+      {
+        "text": "请在系统弹窗中允许捕获屏幕",
+        "score": 0.9923,
+        "left": 52,
+        "top": 291,
+        "right": 286,
+        "bottom": 316,
+        "cx": 169,
+        "cy": 304
+      },
+      {
+        "text": "共享一个应用",
+        "score": 0.9996,
+        "left": 384,
+        "top": 341,
+        "right": 532,
+        "bottom": 372,
+        "cx": 458,
+        "cy": 356
+      },
+      {
+        "text": "共享整个屏幕",
+        "score": 0.9989,
+        "left": 383,
+        "top": 436,
+        "right": 532,
+        "bottom": 469,
+        "cx": 458,
+        "cy": 452
+      },
+      {
+        "text": "片、音频、视频等。",
+        "score": 0.9999,
+        "left": 357,
+        "top": 500,
+        "right": 517,
+        "bottom": 524,
+        "cx": 437,
+        "cy": 512
+      },
+      {
+        "text": "前月收",
+        "score": 0.9795,
+        "left": 56,
+        "top": 561,
+        "right": 102,
+        "bottom": 574,
+        "cx": 79,
+        "cy": 568
+      },
+      {
+        "text": "1L",
+        "score": 0.6536,
+        "left": 840,
+        "top": 570,
+        "right": 906,
+        "bottom": 602,
+        "cx": 873,
+        "cy": 586
+      },
+      {
+        "text": "取消",
+        "score": 0.9999,
+        "left": 750,
+        "top": 571,
+        "right": 795,
+        "bottom": 598,
+        "cx": 772,
+        "cy": 584
+      },
+      {
+        "text": "￥5000",
+        "score": 0.9257,
+        "left": 45,
+        "top": 585,
+        "right": 110,
+        "bottom": 610,
+        "cx": 78,
+        "cy": 598
+      }
+    ]
+  }
+]

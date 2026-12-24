@@ -1,0 +1,50 @@
+SAMPLE_12:51:46
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:51:48
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:51:50
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:51:52
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:51:54
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:51:56
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:51:58
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:52:01
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:52:03
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:52:05
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />

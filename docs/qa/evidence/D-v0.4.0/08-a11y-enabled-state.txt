@@ -1,0 +1,10 @@
+com.timeprice.app/com.timeprice.app.recognition.PriceAccessibilityReader
+1
+     Enabled services:{{com.timeprice.app/com.timeprice.app.recognition.PriceAccessibilityReader}}
+[com.google.android.googlequicksearchbox][com.google.android.inputmethod.latin][com.timeprice.qa.fixture][com.timeprice.app][com.google.android.googlequicksearchbox][com.google.android.apps.messaging]}]
+    <boolean name="prefer_in_place_overlay" value="true" />
+    <long name="active_minutes" value="2333" />
+    <string name="recognition_message">已识别当前售价，换算结果已更新；旁注模式不遮挡原价</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price">680.0</string>
+    <boolean name="overlay_attached" value="true" />

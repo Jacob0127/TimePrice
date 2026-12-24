@@ -1,0 +1,12 @@
+STOPPED_12:38:20
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">自动识别已停止</string>
+    <boolean name="overlay_hidden" value="false" />
+    <boolean name="auto_recognition" value="false" />
+    <string name="recognition_status">IDLE</string>
+    <string name="active_price"></string>
+    <boolean name="foreground_alive" value="false" />
+    <boolean name="overlay_attached" value="false" />
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+null

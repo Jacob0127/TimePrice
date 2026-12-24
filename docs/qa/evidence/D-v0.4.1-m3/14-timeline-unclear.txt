@@ -1,0 +1,73 @@
+TAP_UNCLEAR_12:50:33
+SAMPLE_12:50:33
+    <long name="active_minutes" value="343" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price">100.0</string>
+    <boolean name="overlay_attached" value="true" />
+SAMPLE_12:50:34
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:50:36
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:50:37
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:50:38
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:50:39
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:50:40
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:50:41
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:50:42
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:50:44
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:50:45
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_12:50:46
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />

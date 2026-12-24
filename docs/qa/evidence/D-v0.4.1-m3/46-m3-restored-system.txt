@@ -1,0 +1,11 @@
+60000
+0
+null
+1
+    <string name="recognition_message">屏幕捕获已被系统停止，请重新开启并授权</string>
+    <boolean name="auto_recognition" value="false" />
+    <string name="recognition_status">ERROR</string>
+    <boolean name="overlay_attached" value="false" />
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+null

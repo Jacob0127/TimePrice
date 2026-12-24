@@ -1,0 +1,11 @@
+REVOKED_13:08:28
+null
+    <long name="active_minutes" value="2333" />
+    <string name="recognition_message">已识别当前售价，换算结果已更新；旁注模式不遮挡原价（价格读取未授权）</string>
+    <boolean name="auto_recognition" value="true" />
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price">680.0</string>
+    <boolean name="overlay_attached" value="true" />
+  * ServiceRecord{855968f u0 com.timeprice.app/.service.ScreenCaptureService c:com.timeprice.app}
+    intent={act=com.timeprice.app.action.START_RECOGNITION cmp=com.timeprice.app/.service.ScreenCaptureService}
+    infoAllowStartForeground=[callingPackage: com.timeprice.app; callingUid: 10251; uidState: TOP ; uidBFSL: [BFSL]; BFGS denied: false; intent: Intent { act=com.timeprice.app.action.START_RECOGNITION xflg=0x4 cmp=com.timeprice.app/.service.ScreenCaptureService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null; isBindService:false]

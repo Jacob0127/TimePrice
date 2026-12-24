@@ -1,0 +1,20 @@
+CHECK_12:56:27
+    <boolean name="prefer_in_place_overlay" value="true" />
+    <string name="display_mode">work_time</string>
+    <long name="active_minutes" value="2333" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <boolean name="overlay_hidden" value="false" />
+    <boolean name="price_reader_guide_seen" value="true" />
+    <boolean name="auto_recognition" value="true" />
+    <string name="recognition_status">RUNNING</string>
+    <int name="preference_version" value="4" />
+    <string name="active_price">680.0</string>
+    <boolean name="overlay_attached" value="true" />
+  * ServiceRecord{36c45c2 u0 com.timeprice.app/.recognition.PriceAccessibilityReader c:android}
+    intent={cmp=com.timeprice.app/.recognition.PriceAccessibilityReader}
+    infoAllowStartForeground=[callingPackage: android; callingUid: 1000; uidState: PER ; uidBFSL: [BFSL]; BFGS denied: false; intent: Intent { cmp=com.timeprice.app/.recognition.PriceAccessibilityReader }; code:PROC_STATE_PERSISTENT; tempAllowListReason:<keychain,reasonCode:KEY_CHAIN,duration:30000,callingUid:1000>; allowWiu:10; targetSdkVersion:36; callerTargetSdkVersion:37; startForegroundCount:0; bindFromPackage:null; isBindService:true]
+      intent={cmp=com.timeprice.app/.recognition.PriceAccessibilityReader}
+          ConnectionRecord{f6a420d u0 CR FGSA CAPS com.timeprice.app/.recognition.PriceAccessibilityReader:@d6aa4a4 flags=0x2101001}
+      ConnectionRecord{f6a420d u0 CR FGSA CAPS com.timeprice.app/.recognition.PriceAccessibilityReader:@d6aa4a4 flags=0x2101001}
+  * ServiceRecord{5f6f7c8 u0 com.timeprice.app/.service.ScreenCaptureService c:com.timeprice.app}
+    intent={act=com.timeprice.app.action.START_RECOGNITION cmp=com.timeprice.app/.service.ScreenCaptureService}

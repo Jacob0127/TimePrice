@@ -1,0 +1,29 @@
+.:
+total 15
+drwxrws--x 2 u0_a251 u0_a251_cache 3452 2026-12-24 12:25 cache
+drwxrws--x 2 u0_a251 u0_a251_cache 3452 2026-12-24 12:25 code_cache
+drwxrwx--x 2 u0_a251 u0_a251       3452 2026-12-24 12:35 databases
+drwxrwx--x 2 u0_a251 u0_a251       3452 2026-12-24 12:41 files
+drwxrwx--x 2 u0_a251 u0_a251       3452 2026-12-24 13:12 shared_prefs
+
+./cache:
+total 0
+
+./code_cache:
+total 0
+
+./databases:
+total 60
+-rw-rw---- 1 u0_a251 u0_a251 40960 2026-12-24 12:35 com.google.android.datatransport.events
+-rw------- 1 u0_a251 u0_a251     0 2026-12-24 12:35 com.google.android.datatransport.events-journal
+-rw-rw---- 1 u0_a251 u0_a251 20480 2026-12-24 12:25 timeprice.db
+-rw------- 1 u0_a251 u0_a251     0 2026-12-24 12:25 timeprice.db-journal
+
+./files:
+total 4
+-rw------- 1 u0_a251 u0_a251 24 2026-12-24 12:41 profileInstalled
+
+./shared_prefs:
+total 8
+-rw-rw---- 1 u0_a251 u0_a251  154 2026-12-24 12:35 com.google.mlkit.internal.xml
+-rw-rw---- 1 u0_a251 u0_a251 1658 2026-12-24 13:12 timeprice_preferences.xml

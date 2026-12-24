@@ -1,0 +1,27 @@
+LOCKED_13:12:37
+  mWakefulness=Dozing
+mWakefulness=3
+  mCurrentFocus=Window{4889394 u0 NotificationShade}, [type=2040, isChildWindow=false]-[Surface(name=VRI-*Title#79)/@0x3977f0a]
+  mFocusedApp=ActivityRecord{111427887 u0 com.timeprice.qa.fixture/.MainActivity t11 d0}
+    mShowingDream=false mDreamingLockscreen=true
+  Window #10 Window{6ce10eb u0 com.timeprice.qa.fixture/com.timeprice.qa.fixture.MainActivity}, [type=1, isChildWindow=false]*noSurface:
+    mOwnerUid=10252 showForAllUsers=false package=com.timeprice.qa.fixture appop=NONE
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{111427887 u0 com.timeprice.qa.fixture/.MainActivity t11 d0}
+    mActivityRecord=ActivityRecord{111427887 u0 com.timeprice.qa.fixture/.MainActivity t11 d0}
+    WindowStateAnimator{abf188d com.timeprice.qa.fixture/com.timeprice.qa.fixture.MainActivity}:
+  Window #11 Window{5789d0 u0 com.timeprice.app/com.timeprice.app.MainActivity}, [type=1, isChildWindow=false]*noSurface:
+    mOwnerUid=10251 showForAllUsers=false package=com.timeprice.app appop=NONE
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{114842302 u0 com.timeprice.app/.MainActivity t9 d0}
+    mActivityRecord=ActivityRecord{114842302 u0 com.timeprice.app/.MainActivity t9 d0}
+    WindowStateAnimator{49c1f5c com.timeprice.app/com.timeprice.app.MainActivity}:
+     topApp=ActivityRecord{114842302 u0 com.timeprice.app/.MainActivity t9 d0}
+     snapshot=TaskSnapshot{ mId=1798089124647 mCaptureTime=7903354548769 mTopActivityComponent=com.timeprice.app/.MainActivity mSnapshot=android.hardware.HardwareBuffer@a532524 (1024x640) mColorSpace=sRGB IEC61966-2.1 (id=0, model=RGB) mOrientation=2 mRotation=3 mTaskSize=Point(1280, 800) mContentInsets=[0,32][0,32] mLetterboxInsets=[0,0][0,0] mIsLowResolution=false mIsRealSnapshot=true mWindowingMode=1 mAppearance=24 mIsTranslucent=false mHasImeSurface=false mInternalReferences=2 mWriteToParcelCount=0 mUiMode=11 mDensityDpi=213
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">屏幕捕获已被系统停止，请重新开启并授权</string>
+    <boolean name="auto_recognition" value="false" />
+    <string name="recognition_status">ERROR</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+null

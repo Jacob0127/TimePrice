@@ -1,0 +1,6 @@
+PASS	split-label-value-same-row	PriceOutcome(type=PRICE, price=680.0, score=65, productName=静音保温杯, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+PASS	split-value-leading-colon	PriceOutcome(type=PRICE, price=680.0, score=65, productName=静音保温杯, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+PASS	below-price-controls-excluded	PriceOutcome(type=PRICE, price=680.0, score=55, productName=null, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+PASS	above-explicit-wins-below-noise	PriceOutcome(type=PRICE, price=680.0, score=65, productName=静音保温杯, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+PASS	generic-near-same-row	PriceOutcome(type=PRICE, price=680.0, score=65, productName=静音保温杯, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+# SUMMARY pass=5 fail=0

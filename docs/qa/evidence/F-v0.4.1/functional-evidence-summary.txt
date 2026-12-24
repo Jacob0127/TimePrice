@@ -1,0 +1,31 @@
+FIXED APK: artifacts/TimePrice-v0.4.1-debug.apk
+SIZE: 57221968
+SHA256: 4f554a2516b5d246e392f72aede31e6eabc4e8f4cbed71ba251326de13a2ae15
+VERSION: com.timeprice.app 0.4.1 / versionCode 10
+SIGNATURE: apksigner v2 true; one Android Debug RSA signer; cert SHA256 a17a5fbcd68fd9495ff1976c90890126f4d41fd9835d0023bd67fd4365327285
+PERMISSIONS: exact list unchanged from v0.4.0; no INTERNET/ACCESS_NETWORK_STATE/external storage
+SOURCE COMMIT: ade7f92
+DELIVERY COMMIT: 0ab6848ab8f138e02a4458ebb3f5d8c8e3ca6ad3
+
+CLEAN BUILD: git archive ade7f92; :app:testDebugUnitTest :app:assembleDebug --offline --no-daemon; BUILD SUCCESSFUL in 2m2s; 44 tasks executed
+JUNIT: 23 suites, 172 tests, 0 failures, 0 errors, 0 skipped
+REBUILT APK: 57221968 bytes; SHA256 4f554a2516b5d246e392f72aede31e6eabc4e8f4cbed71ba251326de13a2ae15; byte_equal=True
+
+ORIGINAL INDEPENDENT PROBE (unchanged v0.4.0 source, run against clean ade7f92 classes): 37 pass, 0 fail, exit 0
+V04b PASS: #FFFF5000 foreground retained, SOLID, confidence 0.45630494, fallbackReason null, color distance 0.0
+V08 PASS: #777777 background, adaptive black foreground, quantized contrast 4.68949989:1 >= 4.5
+T03 PASS: textSize 12px, horizontalScale 0.39308178, estimated width 20.00000118px <= 20px
+Other 34 semantic/style/cache/migration checks remain PASS.
+
+OLD PROBES AGAINST CLEAN ade7f92 CLASSES
+FunctionalHarness 44/44 exit0
+RegressionProbeR2 80/80 exit0
+R3FixtureProbe 8/8 exit0
+R4StateProbe 16/16 exit0
+R5ProductNameProbe 5/5 exit0
+R6FeatureProbe 17/17 exit0
+AdversarialProbe exit0
+
+APK STRUCTURE: 544 ZIP entries; no QA fixture/test APK/dex/json/txt/screenshot/debug-test entries found.
+SOURCE SCOPE: ade7f92 changes build version plus PriceVisualStyle.kt, OverlayController.kt and PriceVisualStyleTest.kt only; no parser/cache/migration/OCR/service lifecycle edits.
+DEVICE: fixed v0.4.1 M3 evidence is under docs/qa/evidence/D-v0.4.1-m3/ and remains owned by qa_device_v040; JVM evidence is not a substitute for final visual/device signoff.

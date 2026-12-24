@@ -1,0 +1,6 @@
+T3_12:45:20
+    <long name="active_minutes" value="343" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price">100.0</string>
+    <boolean name="overlay_attached" value="true" />

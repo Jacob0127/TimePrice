@@ -1,0 +1,3 @@
+APK=D:\ideaCode\TimePrice\artifacts\TimePrice-v0.4.1-debug.apk
+BYTES=57221968
+SHA256=4f554a2516b5d246e392f72aede31e6eabc4e8f4cbed71ba251326de13a2ae15

@@ -1,0 +1,24 @@
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+Projection:
+    packageName: com.timeprice.app
+    uid: 10251
+    userHandle: UserHandle{0}
+    type: TYPE_SCREEN_CAPTURE
+    started: 5685652
+    privileged: false
+    granted SAW: false
+    granted SAO: false
+    mIsRecordingOverlay: false
+    displayId of the mirror display: 2
+    displayId of the display to mirror: 0
+    taskId to mirror: -1
+    mSession: ContentRecordingSession { taskId = -1, recordingOwnerUid = 0, virtualDisplayId = 2, contentToRecord = RECORD_CONTENT_DISPLAY, displayToRecord = 0, tokenToRecord = null, waitingForConsent = false, targetUid = -1 }
+    <boolean name="prefer_in_place_overlay" value="true" />
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">时价在前台，已暂停识别；打开购物或测试页面后自动开始</string>
+    <boolean name="auto_recognition" value="true" />
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="foreground_alive" value="true" />
+    <boolean name="overlay_attached" value="false" />

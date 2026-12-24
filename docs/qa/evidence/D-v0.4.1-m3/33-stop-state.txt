@@ -1,0 +1,19 @@
+STOP_13:05:41
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">自动识别已停止</string>
+    <boolean name="overlay_hidden" value="false" />
+    <boolean name="auto_recognition" value="false" />
+    <string name="recognition_status">IDLE</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+null
+  * ServiceRecord{36c45c2 u0 com.timeprice.app/.recognition.PriceAccessibilityReader c:android}
+    intent={cmp=com.timeprice.app/.recognition.PriceAccessibilityReader}
+    infoAllowStartForeground=[callingPackage: android; callingUid: 1000; uidState: PER ; uidBFSL: [BFSL]; BFGS denied: false; intent: Intent { cmp=com.timeprice.app/.recognition.PriceAccessibilityReader }; code:PROC_STATE_PERSISTENT; tempAllowListReason:<keychain,reasonCode:KEY_CHAIN,duration:30000,callingUid:1000>; allowWiu:10; targetSdkVersion:36; callerTargetSdkVersion:37; startForegroundCount:0; bindFromPackage:null; isBindService:true]
+      intent={cmp=com.timeprice.app/.recognition.PriceAccessibilityReader}
+          ConnectionRecord{f6a420d u0 CR FGSA CAPS com.timeprice.app/.recognition.PriceAccessibilityReader:@d6aa4a4 flags=0x2101001}
+      ConnectionRecord{f6a420d u0 CR FGSA CAPS com.timeprice.app/.recognition.PriceAccessibilityReader:@d6aa4a4 flags=0x2101001}
+  * ConnectionRecord{7ab34e5 u0 CR FGSA CAPS com.timeprice.app/.recognition.PriceAccessibilityReader:@c0ebbdc flags=0x2101001}
+    binding=AppBindRecord{2ec500e com.timeprice.app/.recognition.PriceAccessibilityReader:system}

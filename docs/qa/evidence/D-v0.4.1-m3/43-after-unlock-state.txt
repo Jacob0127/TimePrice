@@ -1,0 +1,13 @@
+UNLOCKED_13:13:33
+  mWakefulness=Awake
+  mCurrentFocus=Window{6ce10eb u0 com.timeprice.qa.fixture/com.timeprice.qa.fixture.MainActivity}, [type=1, isChildWindow=false]-[Surface(name=VRI-*Title#984)/@0x3e7edb3]
+  mFocusedApp=ActivityRecord{111427887 u0 com.timeprice.qa.fixture/.MainActivity t11 d0}
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">屏幕捕获已被系统停止，请重新开启并授权</string>
+    <boolean name="auto_recognition" value="false" />
+    <string name="recognition_status">ERROR</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+null
