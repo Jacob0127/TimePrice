@@ -76,9 +76,10 @@ object InlinePriceTextFitter {
         val minimumSize = minReadablePx.coerceAtMost(preferred)
         val rawScale = maxWidthPx / (units.toFloat() * minimumSize)
         if (rawScale >= MIN_HORIZONTAL_SCALE) return FittedInlineText(minimumSize, rawScale.coerceAtMost(1f))
-        // Extremely narrow token: allow a mild horizontal squeeze at the
-        // readable floor so the text is complete instead of truncated.
-        return FittedInlineText(minimumSize, rawScale.coerceIn(ABSOLUTE_MIN_HORIZONTAL_SCALE, 1f))
+        // Extremely narrow token: keep the readable vertical floor and squeeze
+        // horizontally only as much as the actual geometry requires. Never
+        // clamp to a wider scale that would overflow into labels or neighbours.
+        return FittedInlineText(minimumSize, rawScale.coerceIn(MIN_POSITIVE_HORIZONTAL_SCALE, 1f))
     }
 
     fun widthUnits(text: String): Double = text.sumOf { ch ->
@@ -94,7 +95,7 @@ object InlinePriceTextFitter {
     }
 
     private const val MIN_HORIZONTAL_SCALE = 0.86f
-    private const val ABSOLUTE_MIN_HORIZONTAL_SCALE = 0.72f
+    private const val MIN_POSITIVE_HORIZONTAL_SCALE = 0.001f
 }
 
 /**
@@ -207,9 +208,14 @@ object PriceVisualStyleAnalyzer {
         val fontFamily = if (fontWidth == PriceFontWidth.CONDENSED) "sans-serif-condensed" else "sans-serif"
         val textSizePx = (inkHeight.toFloat() / DIGIT_INK_HEIGHT_RATIO.toFloat()).coerceIn(10f, 256f)
         val baselineOffset = (inkBottom + 1).toFloat().coerceIn(1f, token.height.toFloat())
+        // Contrast is a hard readability gate above (contrastUnreliable). Once
+        // it reaches that gate, it must not push an otherwise clean style below
+        // MIN_STYLE_CONFIDENCE: saturated red/orange on white has WCAG contrast
+        // near 3.3 but is still a normal, intentional price style.
+        val contrastConfidence = (0.40 + (contrast - MIN_READABLE_CONTRAST) / 5.0).coerceIn(0.0, 1.0)
         val confidence = minOf(
             ((model.coverage - 0.50) / 0.38).coerceIn(0.0, 1.0),
-            ((contrast - 2.0) / 8.0).coerceIn(0.0, 1.0),
+            contrastConfidence,
             (inkPixels / 90.0).coerceIn(0.0, 1.0),
             (inkHeight / 16.0).coerceIn(0.0, 1.0)
         )
@@ -221,7 +227,8 @@ object PriceVisualStyleAnalyzer {
                 contrastUnreliable -> "前景背景对比不足"
                 else -> "样式拟合置信度低"
             }
-            val adaptiveForeground = ensureContrast(foreground, backgroundStart, backgroundEnd, ADAPTIVE_CONTRAST)
+            // Degraded style returns a solid block using only backgroundStart.
+            val adaptiveForeground = ensureContrast(foreground, backgroundStart, null, ADAPTIVE_CONTRAST)
             return PriceVisualStyle(
                 foregroundArgb = rgbArgb(adaptiveForeground),
                 backgroundArgb = rgbArgb(backgroundStart),
@@ -413,25 +420,36 @@ object PriceVisualStyleAnalyzer {
         min(contrastRatio(foreground, start), if (end != null) contrastRatio(foreground, end) else Double.MAX_VALUE)
 
     private fun ensureContrast(foreground: Rgb, start: Rgb, end: Rgb?, target: Double): Rgb {
-        if (worstContrast(foreground, start, end) >= target) return foreground
-        val backgroundLuma = luminance(start)
-        val targetColor = if (backgroundLuma > 0.48) Rgb(18.0, 24.0, 26.0) else Rgb(255.0, 250.0, 238.0)
-        for (step in 1..20) {
-            val t = step / 20.0
-            val candidate = Rgb(
-                foreground.r * (1 - t) + targetColor.r * t,
-                foreground.g * (1 - t) + targetColor.g * t,
-                foreground.b * (1 - t) + targetColor.b * t
-            )
-            if (worstContrast(candidate, start, end) >= target) return candidate
+        // ARGB is integer-quantized before rendering. Always verify contrast on
+        // those exact rounded colors, not on pre-quantization doubles.
+        val roundedBackground = rgb(rgbArgb(start))
+        val roundedEnd = end?.let { rgb(rgbArgb(it)) }
+        val roundedForeground = rgb(rgbArgb(foreground))
+        fun meets(candidate: Rgb): Boolean = worstContrast(candidate, roundedBackground, roundedEnd) >= target
+        if (meets(roundedForeground)) return roundedForeground
+
+        val black = Rgb(0.0, 0.0, 0.0)
+        val white = Rgb(255.0, 255.0, 255.0)
+        val blackContrast = worstContrast(black, roundedBackground, roundedEnd)
+        val whiteContrast = worstContrast(white, roundedBackground, roundedEnd)
+        val targetColor = if (blackContrast >= whiteContrast) black else white
+        for (step in 1..40) {
+            val t = step / 40.0
+            val candidate = rgb(rgbArgb(mix(roundedForeground, targetColor, t)))
+            if (meets(candidate)) return candidate
         }
-        return targetColor
+        return if (meets(targetColor)) targetColor else if (blackContrast >= whiteContrast) black else white
     }
 
     private fun idealForegroundBackground(start: Rgb, end: Rgb?): Pair<Rgb, Rgb> {
-        val backgrounds = listOfNotNull(start, end)
-        val avgLuma = backgrounds.map(::luminance).average()
-        return (if (avgLuma > 0.48) Rgb(18.0, 24.0, 26.0) else Rgb(255.0, 250.0, 238.0)) to start
+        val roundedStart = rgb(rgbArgb(start))
+        val roundedEnd = end?.let { rgb(rgbArgb(it)) }
+        val black = Rgb(0.0, 0.0, 0.0)
+        val white = Rgb(255.0, 255.0, 255.0)
+        val foreground = if (worstContrast(black, roundedStart, roundedEnd) >= worstContrast(white, roundedStart, roundedEnd)) {
+            black
+        } else white
+        return foreground to start
     }
 
     private fun rgb(argb: Int): Rgb = Rgb(

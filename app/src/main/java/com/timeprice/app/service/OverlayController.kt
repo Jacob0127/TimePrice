@@ -442,7 +442,7 @@ class OverlayController(
         label.setTextSize(TypedValue.COMPLEX_UNIT_PX, fitted.textSizePx)
         val measured = label.paint.measureText(activeText).coerceAtLeast(1f)
         val correctedScale = if (measured * fitted.horizontalScale > availableWidth) {
-            (availableWidth / measured).coerceIn(0.72f, fitted.horizontalScale)
+            (availableWidth / measured).coerceIn(0.001f, fitted.horizontalScale)
         } else fitted.horizontalScale
         label.pivotX = cover.width / 2f
         label.pivotY = cover.height / 2f

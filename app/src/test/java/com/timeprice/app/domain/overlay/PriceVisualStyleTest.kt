@@ -32,6 +32,23 @@ class PriceVisualStyleTest {
 
     private fun region(c: Canvas): PricePixelRegion = PricePixelRegion(c.width, c.height, c.pixels)
 
+    /** Mirrors the independent probe's rectangular digit fixture. */
+    private fun probeGlyphCanvas(background: Int, foreground: Int, stroke: Int, cellWidth: Int = 28, gap: Int = 8): Canvas {
+        val c = canvas(240, 100) { _, _ -> background }
+        fun fill(l: Int, t: Int, r: Int, b: Int, color: Int) {
+            for (y in t until b) for (x in l until r) c.pixels[y * c.width + x] = color
+        }
+        fun glyph(x: Int, y: Int, w: Int, h: Int) {
+            fill(x, y, x + w, y + stroke, foreground)
+            fill(x, y + h - stroke, x + w, y + h, foreground)
+            fill(x, y, x + stroke, y + h, foreground)
+            fill(x + w - stroke, y, x + w, y + h, foreground)
+            fill(x, y + h / 2 - stroke / 2, x + w, y + h / 2 + (stroke + 1) / 2, foreground)
+        }
+        for (i in 0 until 4) glyph(24 + i * (cellWidth + gap), 28, cellWidth, 38)
+        return c
+    }
+
     @Test fun lightBackgroundDarkBoldTextProducesMatchingColorsSizeBaselineAndWeight() {
         val token = Bounds(30, 20, 190, 96)
         val canvas = canvas(220, 120) { _, _ -> argb(250, 252, 253) }
@@ -95,6 +112,36 @@ class PriceVisualStyleTest {
         assertEquals(0xFF, (style.foregroundArgb ushr 24) and 0xFF)
     }
 
+    @Test fun quantizedLowContrastBoundaryStillReachesFourPointFive() {
+        val token = Bounds(20, 20, 180, 70)
+        val canvas = probeGlyphCanvas(argb(119, 119, 119), argb(128, 128, 128), stroke = 2)
+        val style = PriceVisualStyleAnalyzer.analyze(region(canvas), token, "¥100")
+        assertTrue(style.isDegraded)
+        assertTrue(PriceVisualStyleAnalyzer.contrastRatioArgb(style.foregroundArgb, style.backgroundArgb) >= 4.5)
+        assertEquals(argb(119, 119, 119), style.backgroundArgb)
+        for (gray in 80..190 step 5) {
+            val shifted = (gray + 9).coerceAtMost(255)
+            val probe = probeGlyphCanvas(argb(gray, gray, gray), argb(shifted, shifted, shifted), 2)
+            val result = PriceVisualStyleAnalyzer.analyze(region(probe), token, "¥100")
+            if (result.isDegraded) {
+                assertTrue("gray=$gray fg=${result.foregroundArgb} bg=${result.backgroundArgb}",
+                    PriceVisualStyleAnalyzer.contrastRatioArgb(result.foregroundArgb, result.backgroundArgb) >= 4.5)
+            }
+        }
+    }
+
+    @Test fun commonBrightRedPriceKeepsItsStyleInsteadOfDegrading() {
+        val token = Bounds(20, 20, 180, 70)
+        val canvas = probeGlyphCanvas(argb(255, 255, 255), argb(255, 80, 0), stroke = 2)
+        val style = PriceVisualStyleAnalyzer.analyze(region(canvas), token, "¥100")
+        val dr = colorChannel(style.foregroundArgb, 16) - 255.0
+        val dg = colorChannel(style.foregroundArgb, 8) - 80.0
+        val db = colorChannel(style.foregroundArgb, 0).toDouble()
+        val distance = kotlin.math.sqrt(dr * dr + dg * dg + db * db)
+        assertFalse("bright red degraded: $style distance=$distance", style.isDegraded)
+        assertTrue(distance < 45.0)
+    }
+
     @Test fun complexPhotoBackgroundDegradesSafelyAndStillRecordsReason() {
         val token = Bounds(30, 20, 190, 96)
         var seed = 0x1234567
@@ -139,6 +186,17 @@ class PriceVisualStyleTest {
         val narrow = InlinePriceTextFitter.fit("38时53分", 56f, maxWidthPx = 120f, maxHeightPx = 79f)
         assertTrue(narrow.textSizePx >= 12f)
         assertTrue(narrow.horizontalScale in 0.72f..1f)
+
+        val extreme = InlinePriceTextFitter.fit("38时53分", 40f, maxWidthPx = 20f, maxHeightPx = 30f, minReadablePx = 12f)
+        assertTrue(extreme.textSizePx >= 12f)
+        val extremeWidth = InlinePriceTextFitter.widthUnits("38时53分") * extreme.textSizePx * extreme.horizontalScale
+        assertTrue("extreme width=$extremeWidth fit=$extreme", extremeWidth <= 20.01f)
+        for (maxWidth in floatArrayOf(1f, 5f, 10f, 20f, 40f, 80f, 167f)) {
+            val fit = InlinePriceTextFitter.fit("38时53分", 40f, maxWidthPx = maxWidth, maxHeightPx = 30f, minReadablePx = 12f)
+            val estimated = InlinePriceTextFitter.widthUnits("38时53分") * fit.textSizePx * fit.horizontalScale
+            assertTrue("max=$maxWidth estimated=$estimated fit=$fit", estimated <= maxWidth + 0.01f)
+            assertTrue(fit.textSizePx >= 12f)
+        }
     }
 
     @Test fun serviceExtractsStyleFromMemoryOnlyAndOverlayUsesItForOpaqueRender() {
