@@ -1,0 +1,5 @@
+LATE_13:51:11
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">暂未识别到可靠价格</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />

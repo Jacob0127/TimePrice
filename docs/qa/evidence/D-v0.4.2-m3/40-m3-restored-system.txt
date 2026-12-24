@@ -1,0 +1,12 @@
+60000
+0
+null
+1
+    <string name="recognition_message">自动识别已停止</string>
+    <boolean name="history_enabled" value="false" />
+    <boolean name="auto_recognition" value="false" />
+    <string name="recognition_status">IDLE</string>
+    <boolean name="overlay_attached" value="false" />
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+null

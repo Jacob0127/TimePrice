@@ -1,0 +1,5 @@
+AFTER_SCROLL_TOP_13:51:37
+    <long name="active_minutes" value="2333" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <string name="active_price">680.0</string>
+    <boolean name="overlay_attached" value="true" />

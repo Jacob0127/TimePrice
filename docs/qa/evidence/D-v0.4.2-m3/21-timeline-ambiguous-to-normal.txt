@@ -1,0 +1,31 @@
+UNCLEAR_TO_NORMAL_13:50:13
+SAMPLE_13:50:13
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到会员价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:50:14
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">正在检查当前画面</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:50:16
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">正在检查当前画面</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:50:17
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">暂未识别到可靠价格</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:50:18
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">暂未识别到可靠价格</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:50:19
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">暂未识别到可靠价格</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />

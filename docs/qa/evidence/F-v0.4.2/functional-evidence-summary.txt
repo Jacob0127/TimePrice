@@ -1,0 +1,16 @@
+FIXED APK: artifacts/TimePrice-v0.4.2-debug.apk
+SIZE: 57238356
+SHA256: 0d9124f4800baf583038865d9eaf78a625e1d2f0c869df5910f218c1b93b479e
+VERSION: com.timeprice.app 0.4.2 / versionCode 11
+SOURCE: 8586026; DELIVERY: d78641a
+SIGNATURE: v2 true, one Android Debug RSA signer a17a5fb...285
+PERMISSIONS: unchanged from v0.4.1; no INTERNET, ACCESS_NETWORK_STATE, external storage
+CLEAN BUILD: BUILD SUCCESSFUL in 1m31s; 24 suites, 182 tests, 0 failures/errors/skipped; rebuilt APK 57238356 bytes and identical SHA256
+OLD PROBES: FunctionalHarness44, RegressionProbeR2 80, R3Fixture8, R4State16, R5ProductName5, R6Feature17, Adversarial exit0; all PASS
+ORIGINAL IndependentV040Probe: 37 PASS / 0 FAIL
+
+INDEPENDENT IndependentV042Probe: 16 PASS / 1 FAIL
+PASS D1 separated rows 199/168 candidates labels bounds and original299 excluded; score-gap strong positive ambiguous; mixed labeled+bare list stays PRICE680; 650ms/2-observation boundary; HOLD 1500ms; candidate-set reset.
+FAIL D1-04: two vertically separated ordinary product cards each carrying 到手价 (card1 title+680 central, card2 title+520 edge) are globally forced AMBIGUOUS 680/520. New strongPositive.size>=2 rule has no same-product/card/locality grouping; over-broad list-page false positive.
+PASS D2 55px input -> preferred55, full38时53分 predicted ink49.5; constrained120px -> H:MM38:53 size45.11 width120; extreme/multidigit no overflow; single-side left/right expansion and blocker/pixel-stop boundaries; degraded/gradient no expand; single-side cover stays within allowed row.
+D3 static: allocated opaque survives expanded early-return; collapse render chooses opaque when opaqueCover true; stale connected preserves allocated, fresh empty/revoked downgrades. Real collapse frame sequence pending fixed v0.4.2 M3 device evidence.

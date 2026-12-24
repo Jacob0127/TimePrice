@@ -1,0 +1,7 @@
+com.timeprice.app/com.timeprice.app.recognition.PriceAccessibilityReader
+  * ServiceRecord{64c19ab u0 com.timeprice.app/.recognition.PriceAccessibilityReader c:android}
+    intent={cmp=com.timeprice.app/.recognition.PriceAccessibilityReader}
+    infoAllowStartForeground=[callingPackage: android; callingUid: 1000; uidState: PER ; uidBFSL: [BFSL]; BFGS denied: false; intent: Intent { cmp=com.timeprice.app/.recognition.PriceAccessibilityReader }; code:PROC_STATE_PERSISTENT; tempAllowListReason:<null>; allowWiu:10; targetSdkVersion:36; callerTargetSdkVersion:37; startForegroundCount:0; bindFromPackage:null; isBindService:true]
+      intent={cmp=com.timeprice.app/.recognition.PriceAccessibilityReader}
+          ConnectionRecord{aa0bffa u0 CR FGSA CAPS com.timeprice.app/.recognition.PriceAccessibilityReader:@5c7e225 flags=0x2101001}
+      ConnectionRecord{aa0bffa u0 CR FGSA CAPS com.timeprice.app/.recognition.PriceAccessibilityReader:@5c7e225 flags=0x2101001}

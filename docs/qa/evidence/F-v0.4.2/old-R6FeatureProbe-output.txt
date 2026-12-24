@@ -1,0 +1,18 @@
+PASS	confused-inline 商品各祢:静音保温杯	PriceOutcome(type=PRICE, price=680.0, score=65, productName=静音保温杯, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+PASS	confused-inline 商品各称：静音保温杯	PriceOutcome(type=PRICE, price=680.0, score=65, productName=静音保温杯, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+PASS	confused-inline 商品称:静音保温杯	PriceOutcome(type=PRICE, price=680.0, score=65, productName=静音保温杯, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+PASS	confused-inline 商品各名称：静音保温杯	PriceOutcome(type=PRICE, price=680.0, score=65, productName=静音保温杯, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+PASS	confused-split 商品各祢：	PriceOutcome(type=PRICE, price=680.0, score=65, productName=静音保温杯, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+PASS	confused-split 商品各称:	PriceOutcome(type=PRICE, price=680.0, score=65, productName=静音保温杯, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+PASS	confused-split 商品称：	PriceOutcome(type=PRICE, price=680.0, score=65, productName=静音保温杯, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+PASS	non-label-prefix-not-name	PriceOutcome(type=PRICE, price=680.0, score=55, productName=null, rawText=¥680, reason=, priceBounds=Bounds(left=554, top=346, right=725, bottom=412), amountBounds=null, ambiguousCandidates=[])
+PASS	debounce-empty-first-commit	u1=DebounceUpdate(committed=null, pendingConfirmation=true) u2=DebounceUpdate(committed=PriceOutcome(type=PRICE, price=680.0, score=0, productName=null, rawText=, reason=, priceBounds=null, amountBounds=null, ambiguousCandidates=[]), pendingConfirmation=false) key=price:680
+PASS	debounce-name-enrich-two-observations	n1=DebounceUpdate(committed=null, pendingConfirmation=true) n2=DebounceUpdate(committed=PriceOutcome(type=PRICE, price=680.0, score=0, productName=静音保温杯, rawText=, reason=, priceBounds=null, amountBounds=null, ambiguousCandidates=[]), pendingConfirmation=false) key=price:680|name:静音保温杯
+PASS	debounce-no-downgrade-to-empty	m1=DebounceUpdate(committed=null, pendingConfirmation=false) m2=DebounceUpdate(committed=null, pendingConfirmation=false) key=price:680|name:静音保温杯
+PASS	debounce-credible-name-correction	c1=DebounceUpdate(committed=null, pendingConfirmation=true) c2=DebounceUpdate(committed=PriceOutcome(type=PRICE, price=680.0, score=0, productName=静音保温杯 Pro, rawText=, reason=, priceBounds=null, amountBounds=null, ambiguousCandidates=[]), pendingConfirmation=false) key=price:680|name:静音保温杯 Pro
+PASS	debounce-new-price-empty-still-commits	second low=DebounceUpdate(committed=PriceOutcome(type=PRICE, price=100.0, score=0, productName=null, rawText=, reason=, priceBounds=null, amountBounds=null, ambiguousCandidates=[]), pendingConfirmation=false)
+PASS	gate-blank-then-name-in-place	actions=INSERT,UPDATE_NAME,IGNORE,IGNORE
+PASS	gate-correction-in-place-no-downgrade	actions=UPDATE_NAME,IGNORE
+PASS	gate-new-revision-or-price-inserts	actions=INSERT,INSERT
+PASS	gate-reset-reinserts	after reset=INSERT
+# SUMMARY pass=17 fail=0

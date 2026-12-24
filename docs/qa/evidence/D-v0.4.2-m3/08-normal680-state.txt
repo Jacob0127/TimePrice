@@ -1,0 +1,14 @@
+Starting: Intent { cmp=com.timeprice.qa.fixture/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.timeprice.qa.fixture/.MainActivity
+TotalTime: 426
+WaitTime: 434
+Complete
+CAPTURE_13:44:39
+    <long name="active_minutes" value="2333" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <boolean name="history_enabled" value="false" />
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price">680.0</string>
+    <boolean name="overlay_attached" value="true" />

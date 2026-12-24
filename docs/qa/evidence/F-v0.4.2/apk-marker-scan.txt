@@ -1,0 +1,1 @@
+no-suspicious-fixture-test-screenshot entries

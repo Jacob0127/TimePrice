@@ -1,0 +1,76 @@
+TAP_UNCLEAR_13:46:51
+SAMPLE_13:46:51
+    <long name="active_minutes" value="2333" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <string name="active_price">680.0</string>
+    <boolean name="overlay_attached" value="true" />
+SAMPLE_13:46:52
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到多个售价，正在确认，暂不换算</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:46:54
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:46:55
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:46:56
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:46:57
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:46:58
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:46:59
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:47:00
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:47:02
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:47:03
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:47:04
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:47:05
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:47:06
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+SAMPLE_13:47:07
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />

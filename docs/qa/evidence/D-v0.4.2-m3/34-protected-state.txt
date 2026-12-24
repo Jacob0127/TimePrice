@@ -1,0 +1,16 @@
+SECURE_13:59:52
+  Window #10 Window{cb40773 u0 com.timeprice.qa.fixture/com.timeprice.qa.fixture.SecureActivity}, [type=1, isChildWindow=false]-[Surface(name=VRI-*Title#1178)/@0xb967065]:
+      fl=KEEP_SCREEN_ON LAYOUT_IN_SCREEN SECURE LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
+    mBaseLayer=21000 mSubLayer=0    mToken=ActivityRecord{23785866 u0 com.timeprice.qa.fixture/.SecureActivity t12 d0}
+    mActivityRecord=ActivityRecord{23785866 u0 com.timeprice.qa.fixture/.SecureActivity t12 d0}
+    WindowStateAnimator{c5d9678 com.timeprice.qa.fixture/com.timeprice.qa.fixture.SecureActivity}:
+      mSurface=Surface(name=VRI-com.timeprice.qa.fixture/com.timeprice.qa.fixture.SecureActivity#1178)/@0xb967065
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">当前页面不允许截屏，已停止识别；请切换到正常页面后重新开启</string>
+    <boolean name="auto_recognition" value="true" />
+    <string name="recognition_status">ERROR</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+null

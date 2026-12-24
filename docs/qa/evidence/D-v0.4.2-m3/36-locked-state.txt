@@ -1,0 +1,13 @@
+LOCKED_14:01:32
+  mWakefulness=Dozing
+  mCurrentFocus=Window{4889394 u0 NotificationShade}, [type=2040, isChildWindow=false]-[Surface(name=VRI-*Title#79)/@0x30aa1c]
+    mShowingDream=false mDreamingLockscreen=true
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">屏幕捕获已被系统停止，请重新开启并授权</string>
+    <boolean name="auto_recognition" value="false" />
+    <string name="recognition_status">ERROR</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+null

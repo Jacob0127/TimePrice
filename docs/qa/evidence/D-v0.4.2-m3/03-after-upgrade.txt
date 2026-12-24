@@ -1,0 +1,19 @@
+    versionCode=11 minSdk=26 targetSdk=36
+    versionName=0.4.2
+    lastUpdateTime=2026-12-24 13:42:06
+      firstInstallTime=2026-12-24 12:25:03
+60000
+null
+1
+    <boolean name="prefer_in_place_overlay" value="true" />
+    <string name="monthly_days">23.83</string>
+    <boolean name="history_enabled" value="false" />
+    <boolean name="auto_recognition" value="false" />
+    <string name="recognition_status">ERROR</string>
+    <string name="monthly_salary">5000.0</string>
+    <string name="hourly_rate">17.484962931878584</string>
+    <boolean name="overlay_attached" value="false" />
+    <string name="daily_hours">12.0</string>
+MEDIA PROJECTION MANAGER (dumpsys media_projection)
+Media Projection: 
+null

@@ -1,0 +1,11 @@
+    <string name="recognition_message">时价在前台，已暂停识别；打开购物或测试页面后自动开始</string>
+    <boolean name="overlay_hidden" value="false" />
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+    <long name="active_minutes" value="2333" />
+    <string name="recognition_message">已识别当前售价，换算结果已原位更新</string>
+    <boolean name="overlay_hidden" value="false" />
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price">680.0</string>
+    <boolean name="overlay_attached" value="true" />

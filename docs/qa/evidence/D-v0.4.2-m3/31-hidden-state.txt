@@ -1,0 +1,12 @@
+HIDDEN_13:58:15
+    <string name="recognition_message">悬浮窗已隐藏，后台服务继续运行</string>
+    <boolean name="overlay_hidden" value="true" />
+    <boolean name="auto_recognition" value="true" />
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />
+    <string name="recognition_message">悬浮窗已隐藏，后台服务继续运行</string>
+    <boolean name="overlay_hidden" value="true" />
+    <string name="recognition_status">RUNNING</string>
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />

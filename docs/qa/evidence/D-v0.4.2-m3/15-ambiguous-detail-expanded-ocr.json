@@ -1,0 +1,137 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.4.2-m3\\15-ambiguous-detail-expanded.png",
+    "rows": [
+      {
+        "text": "03:39",
+        "score": 0.9969,
+        "left": 84,
+        "top": 3,
+        "right": 162,
+        "bottom": 27,
+        "cx": 123,
+        "cy": 15
+      },
+      {
+        "text": "13:47",
+        "score": 0.9912,
+        "left": 18,
+        "top": 5,
+        "right": 73,
+        "bottom": 27,
+        "cx": 46,
+        "cy": 16
+      },
+      {
+        "text": "TIMEPRICE·QAFIXTURE",
+        "score": 0.9893,
+        "left": 430,
+        "top": 58,
+        "right": 671,
+        "bottom": 81,
+        "cx": 550,
+        "cy": 70
+      },
+      {
+        "text": "场景D·价格并列",
+        "score": 0.997,
+        "left": 431,
+        "top": 90,
+        "right": 627,
+        "bottom": 120,
+        "cx": 529,
+        "cy": 105
+      },
+      {
+        "text": "商品名称：静音保温杯",
+        "score": 0.998,
+        "left": 433,
+        "top": 147,
+        "right": 804,
+        "bottom": 186,
+        "cx": 618,
+        "cy": 166
+      },
+      {
+        "text": "活动价：",
+        "score": 0.9975,
+        "left": 498,
+        "top": 245,
+        "right": 745,
+        "bottom": 320,
+        "cx": 622,
+        "cy": 282
+      },
+      {
+        "text": "多个价格待确认",
+        "score": 0.9972,
+        "left": 968,
+        "top": 274,
+        "right": 1078,
+        "bottom": 297,
+        "cx": 1023,
+        "cy": 286
+      },
+      {
+        "text": "检测到活动价￥199、会员价￥168，无法确定实付价",
+        "score": 0.9811,
+        "left": 967,
+        "top": 295,
+        "right": 1270,
+        "bottom": 319,
+        "cx": 1118,
+        "cy": 307
+      },
+      {
+        "text": "￥199",
+        "score": 0.8523,
+        "left": 556,
+        "top": 341,
+        "right": 721,
+        "bottom": 404,
+        "cx": 638,
+        "cy": 372
+      },
+      {
+        "text": "会员价：",
+        "score": 0.9984,
+        "left": 493,
+        "top": 449,
+        "right": 749,
+        "bottom": 531,
+        "cx": 621,
+        "cy": 490
+      },
+      {
+        "text": "¥168",
+        "score": 0.846,
+        "left": 553,
+        "top": 551,
+        "right": 726,
+        "bottom": 619,
+        "cx": 640,
+        "cy": 585
+      },
+      {
+        "text": "原价：￥299",
+        "score": 0.9626,
+        "left": 431,
+        "top": 671,
+        "right": 617,
+        "bottom": 711,
+        "cx": 524,
+        "cy": 691
+      },
+      {
+        "text": "QA场景控制",
+        "score": 0.9992,
+        "left": 430,
+        "top": 740,
+        "right": 535,
+        "bottom": 763,
+        "cx": 482,
+        "cy": 752
+      }
+    ]
+  }
+]

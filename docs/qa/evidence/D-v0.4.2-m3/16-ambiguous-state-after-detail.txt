@@ -1,0 +1,6 @@
+POST_DETAIL_13:48:15
+    <long name="active_minutes" value="-1" />
+    <string name="recognition_message">检测到活动价 ¥199、会员价 ¥168，无法确定实付价</string>
+    <boolean name="history_enabled" value="false" />
+    <string name="active_price"></string>
+    <boolean name="overlay_attached" value="false" />

@@ -1,0 +1,14 @@
+# R3 independent parser probe on real OCR rows + membership/original inputs
+# loaded rows 41=31 45=19 48=25
+PASS	1280x800 fixture41-realPNG	PRICE price=680.0 product=静音保温杯 score=90 raw=¥680 reason=
+PASS	1280x800 fixture45-realPNG	PRICE price=680.0 product=静音保温杯 score=90 raw=¥680 reason=
+PASS	1280x800 fixture48-realPNG	UNCERTAIN price=null product=null score=90 raw=￥199 / ￥168 reason=检测到多个售价：活动价 ¥199、会员价 ¥168，无法确定实付价
+OBSERVE	1280x1920 fixture41	PRICE price=680.0 product=静音保温杯 score=90 raw=¥680 reason=
+OBSERVE	1280x1920 fixture45	PRICE price=680.0 product=静音保温杯 score=90 raw=¥680 reason=
+OBSERVE	1280x1920 fixture48	UNCERTAIN price=null product=null score=90 raw=￥199 / ￥168 reason=检测到多个售价：活动价 ¥199、会员价 ¥168，无法确定实付价
+PASS	single-member-combined	PRICE price=168.0 product=null score=80 raw=会员价：¥168 reason=
+PASS	single-member-separate	PRICE price=168.0 product=null score=80 raw=￥168 reason=
+PASS	single-member-explicit-product	PRICE price=168.0 product=静音保温杯 score=90 raw=会员专享价：￥168 reason=
+PASS	original-plus-deal-separate	PRICE price=680.0 product=静音保温杯 score=90 raw=￥680 reason=
+PASS	original-plus-deal-same-line	PRICE price=680.0 product=null score=80 raw=到手价¥680 reason=
+# SUMMARY pass=8 fail=0

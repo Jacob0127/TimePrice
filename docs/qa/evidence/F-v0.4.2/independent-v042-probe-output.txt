@@ -1,0 +1,18 @@
+D1-01-separated-rows-199-168-structured-label-bounds-original-excluded	PASS	PriceOutcome(type=UNCERTAIN, price=null, score=80, productName=null, rawText=￥199 / ￥168, reason=检测到多个售价：活动价 ¥199、会员价 ¥168，无法确定实付价, priceBounds=null, amountBounds=null, ambiguousCandidates=[PriceCandidate(value=199.0, label=活动价, rawText=￥199, bounds=Bounds(left=556, top=341, right=721, bottom=404)), PriceCandidate(value=168.0, label=会员价, rawText=￥168, bounds=Bounds(left=554, top=552, right=725, bottom=618))])
+D1-02-two-strong-label-evidence-ambiguous-despite-layout-score-gap	PASS	PriceOutcome(type=UNCERTAIN, price=null, score=90, productName=null, rawText=¥199 / ¥168, reason=检测到多个售价：活动价 ¥199、会员价 ¥168，无法确定实付价, priceBounds=null, amountBounds=null, ambiguousCandidates=[PriceCandidate(value=199.0, label=活动价, rawText=¥199, bounds=Bounds(left=300, top=265, right=460, bottom=325)), PriceCandidate(value=168.0, label=会员价, rawText=¥168, bounds=Bounds(left=1200, top=470, right=1280, bottom=530))])
+D1-03-list-one-labeled-plus-plain-does-not-force-ambiguous	PASS	PriceOutcome(type=PRICE, price=680.0, score=80, productName=null, rawText=到手价：¥680, reason=, priceBounds=Bounds(left=100, top=280, right=500, bottom=340), amountBounds=null, ambiguousCandidates=[])
+D1-04-list-two-ordinary-labeled-cards-not-blanket-ambiguous	FAIL	PriceOutcome(type=UNCERTAIN, price=null, score=90, productName=null, rawText=到手价：¥680 / 到手价：¥520, reason=检测到多个售价：到手价 ¥680、到手价 ¥520，无法确定实付价, priceBounds=null, amountBounds=null, ambiguousCandidates=[PriceCandidate(value=680.0, label=到手价, rawText=到手价：¥680, bounds=Bounds(left=100, top=200, right=400, bottom=260)), PriceCandidate(value=520.0, label=到手价, rawText=到手价：¥520, bounds=Bounds(left=1180, top=1080, right=1279, bottom=1140))])
+D1-05-650ms-and-two-observations-boundary	PASS	o1=PENDING o2=PENDING o3=PENDING o4=CONFIRMED
+D1-06-brief-single-holds-1500ms-then-clears	PASS	hold=HOLD_PRICE late=NONE
+D1-07-candidate-set-change-resets-confirmation-clock	PASS	c1=PENDING c2=PENDING c3=CONFIRMED
+D2-01-55px-original-ink-raises-preferred-size-to-55	PASS	preferred=55.0
+D2-02-ample-background-keeps-full-CJK-and-height	PASS	InlineTextPlan(text=38时53分, form=FULL_UNITS, fitted=FittedInlineText(textSizePx=55.0, horizontalScale=1.0), predictedInkHeightPx=49.5)
+D2-03-constrained-row-switches-to-H:MM-without-overflow	PASS	InlineTextPlan(text=38:53, form=COLON, fitted=FittedInlineText(textSizePx=45.11278, horizontalScale=1.0), predictedInkHeightPx=40.6015) width=119.99999885559083
+D2-04-multidigit-extreme-width-stays-in-box-and-keeps-readable-size	PASS	InlineTextPlan(text=123时45分, form=FULL_UNITS, fitted=FittedInlineText(textSizePx=12.0, horizontalScale=0.3472222), predictedInkHeightPx=10.799999) width=19.99999923706055
+D2-05-right-only-background-expands-but-stops-before-label-and-neighbor	PASS	rightOnly=InlineRowSpace(leftExtraPx=0, rightExtraPx=132)
+D2-06-left-only-background-can-expand-independently	PASS	leftOnly=InlineRowSpace(leftExtraPx=164, rightExtraPx=0)
+D2-07-row-scan-stops-at-first-background-change	PASS	stop=InlineRowSpace(leftExtraPx=164, rightExtraPx=56)
+D2-08-degraded-and-gradient-never-expand	PASS	degraded=null gradient=null
+D2-09-single-side-cover-expansion-respects-blocked-left-and-row-limit	PASS	expanded=Bounds(left=300, top=17, right=536, bottom=83)
+D2-10-1px-row-never-allows-geometric-overflow	PASS	plan=InlineTextPlan(text=38时53分, form=FULL_UNITS, fitted=FittedInlineText(textSizePx=12.0, horizontalScale=0.01965409), predictedInkHeightPx=10.799999) estWidth=1.0000000780820848
+# SUMMARY pass=16 fail=1

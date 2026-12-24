@@ -1,0 +1,12 @@
+app/src/main/java/com/timeprice/app/service/OverlayController.kt:82:    private var expanded = false
+app/src/main/java/com/timeprice/app/service/OverlayController.kt:113:                expanded = false
+app/src/main/java/com/timeprice/app/service/OverlayController.kt:175:                expanded = false
+app/src/main/java/com/timeprice/app/service/OverlayController.kt:243:        expanded = false
+app/src/main/java/com/timeprice/app/service/OverlayController.kt:250:    val isDetailsExpanded: Boolean get() = expanded
+app/src/main/java/com/timeprice/app/service/OverlayController.kt:255:    fun isOpaqueCoverAllocated(): Boolean = opaqueCover && windowAttached && phase == Phase.PRICE
+app/src/main/java/com/timeprice/app/service/OverlayController.kt:274:        expanded = false
+app/src/main/java/com/timeprice/app/service/OverlayController.kt:324:        if (expanded) showDetails() else showLabel(current.anchor)
+app/src/main/java/com/timeprice/app/service/OverlayController.kt:328:        if (opaqueCover) showOpaqueLabel(anchor) else showSideLabel(anchor)
+app/src/main/java/com/timeprice/app/service/ScreenCaptureService.kt:523:            if (overlay.isOpaqueCoverAllocated() && overlay.isDetailsExpanded) {
+app/src/main/java/com/timeprice/app/service/ScreenCaptureService.kt:557:            val keepAllocatedCover = overlay.isOpaqueCoverAllocated() &&
+app/src/main/java/com/timeprice/app/service/ScreenCaptureService.kt:560:                overlay.setCoverMode(preferInPlace && (hasExposedPrice || keepAllocatedCover))
