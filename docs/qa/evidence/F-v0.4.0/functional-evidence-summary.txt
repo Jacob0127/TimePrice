@@ -1,0 +1,32 @@
+FIXED APK: artifacts/TimePrice-v0.4.0-debug.apk
+SIZE: 57221968 bytes
+SHA256: 2055ac32844a2da008e3e99b27a5c92170c8c2a6f6078e6c13661fd545609e2a
+PACKAGE: com.timeprice.app
+VERSION: 0.4.0 / versionCode 9
+SIGNATURE: apksigner v2 true; one Android Debug RSA signer; cert SHA256 a17a5fbcd68fd9495ff1976c90890126f4d41fd9835d0023bd67fd4365327285
+PERMISSIONS: no INTERNET, ACCESS_NETWORK_STATE, or external storage; same functional permission set as v0.3 plus the pre-existing optional BIND_ACCESSIBILITY_SERVICE service declaration
+FUNCTIONAL SOURCE COMMIT: 8be89a17b700f776cc930d62174862513e32fe98b
+DELIVERY COMMIT: 9ea3eeff978841e06331deaf9fa32ae17b97e1bd
+DELIVERY DELTA: only fixed APK, its .sha256, and IMPLEMENTATION_V040.md
+
+ISOLATED CLEAN BUILD (git archive 8be89a1): BUILD SUCCESSFUL in 1m32s, 44 tasks executed
+JUNIT: 23 suites, 170 tests, 0 failures, 0 errors, 0 skipped
+CLEAN APK: 57221968 bytes; SHA256 identical to fixed APK; byte_equal=True
+
+ORIGINAL QA PROBES (recompiled from QA copies only to adapt the expanded PriceOutcome Java constructor, then run against clean-build classes)
+FunctionalHarness: 44 pass, 0 fail, exit 0
+RegressionProbeR2: 80 pass, 0 fail, exit 0
+R3FixtureProbe: 8 pass, 0 fail, exit 0
+R4StateProbe: 16 pass, 0 fail, exit 0
+R5ProductNameProbe: 5 pass, 0 fail, exit 0
+R6FeatureProbe: 17 pass, 0 fail, exit 0
+AdversarialProbe: exit 0; expected NO_PRICE/UNCERTAIN outcomes unchanged
+
+INDEPENDENT v0.4 PROBE (IndependentV040Probe.java, clean-build classes)
+Passed: 34 checks, including split accessibility label/value low100; original exclusion; far/wrong-row/bare-number negatives; three-node label+symbol+number; 199/168 candidates+labels+bounds+status detail; transient candidate no selection; migration defaults/explicit v4 off; cache 680->100->680 discard/no stale hit; amount-only not strong; snapshot age; price-change remeasure; light/dark/red/basic-gradient/pixel styles; normal compact format and ordinary fit.
+Failed: 3 checks
+1. V04b-common-bright-red-price-style-retained: pure white background + #FF5000 foreground, 38px ink height, clean synthetic glyphs; analyzer degrades (confidence 0.16019), changes estimated foreground to about #CF4905 (distance 49.73), rather than preserving common bright price color.
+2. V08-low-contrast-degrades-to-readable-4.5: #777777 background with near-gray glyphs safely degrades, but returned foreground/background contrast is 4.29915:1, below the implementation's claimed adaptive minimum 4.5:1.
+3. T03-inline-fit-extreme-narrow-never-overflows: 38时53分 in a 20px-wide token floors at 12px and horizontal scale 0.72, giving estimated rendered width 36.63px (>20px), so the complete string still cannot fit inside the cover.
+
+DEVICE CROSS-REFERENCE AS OF THIS SUMMARY: docs/qa/evidence/D-v0.4.0/INTERIM_DEVICE_LINK_LOSS.md. Migration/default and no-accessibility side-note fallback have initial device evidence; link loss interrupted authorized in-place/visual/lifecycle verification. Do not treat incomplete device evidence as a pass or a final failure.

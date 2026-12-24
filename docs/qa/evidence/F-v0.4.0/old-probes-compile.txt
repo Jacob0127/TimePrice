@@ -1,0 +1,25 @@
+D:\ideaCode\TimePrice\docs\qa\verification\FunctionalHarness.java:33: ����: �޷����� PriceOutcome�еĹ����� PriceOutcomeӦ�õ���������;
+    static PriceOutcome price(double p) { return new PriceOutcome(PriceOutcomeType.PRICE,p,0,null,"",""); }
+                                                 ^
+  ��Ҫ: PriceOutcomeType,Double,int,String,String,String,Bounds,Bounds,List<PriceCandidate>
+  �ҵ�:    PriceOutcomeType,double,int,<��ֵ>,String,String
+  ԭ��: ʵ�ʲ����б�����ʽ�����б����Ȳ�ͬ
+D:\ideaCode\TimePrice\docs\qa\verification\FunctionalHarness.java:34: ����: �޷����� PriceOutcome�еĹ����� PriceOutcomeӦ�õ���������;
+    static PriceOutcome unknown() { return new PriceOutcome(PriceOutcomeType.NO_PRICE,null,0,null,"",""); }
+                                           ^
+  ��Ҫ: PriceOutcomeType,Double,int,String,String,String,Bounds,Bounds,List<PriceCandidate>
+  �ҵ�:    PriceOutcomeType,<��ֵ>,int,<��ֵ>,String,String
+  ԭ��: ʵ�ʲ����б�����ʽ�����б����Ȳ�ͬ
+D:\ideaCode\TimePrice\docs\qa\verification\FunctionalHarness.java:35: ����: �޷����� PriceOutcome�еĹ����� PriceOutcomeӦ�õ���������;
+    static PriceOutcome uncertain() { return new PriceOutcome(PriceOutcomeType.UNCERTAIN,null,0,null,"",""); }
+                                             ^
+  ��Ҫ: PriceOutcomeType,Double,int,String,String,String,Bounds,Bounds,List<PriceCandidate>
+  �ҵ�:    PriceOutcomeType,<��ֵ>,int,<��ֵ>,String,String
+  ԭ��: ʵ�ʲ����б�����ʽ�����б����Ȳ�ͬ
+D:\ideaCode\TimePrice\docs\qa\verification\R6FeatureProbe.java:9: ����: �޷����� PriceOutcome�еĹ����� PriceOutcomeӦ�õ���������;
+  static PriceOutcome price(double p,String name){return new PriceOutcome(PriceOutcomeType.PRICE,p,0,name,"","");}
+                                                         ^
+  ��Ҫ: PriceOutcomeType,Double,int,String,String,String,Bounds,Bounds,List<PriceCandidate>
+  �ҵ�:    PriceOutcomeType,double,int,String,String,String
+  ԭ��: ʵ�ʲ����б�����ʽ�����б����Ȳ�ͬ
+4 ������

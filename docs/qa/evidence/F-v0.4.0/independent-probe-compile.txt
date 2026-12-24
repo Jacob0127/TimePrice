@@ -1,0 +1,4 @@
+D:\ideaCode\TimePrice\docs\qa\evidence\F-v0.4.0\IndependentV040Probe.java:164: ����: CompactWorkTimeFormatter() �� CompactWorkTimeFormatter ���� private ���ʿ���
+    CompactWorkTimeFormatter fmt=new CompactWorkTimeFormatter();
+                                 ^
+1 ������
