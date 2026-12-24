@@ -21,12 +21,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.timeprice.app.ui.MainViewModel
 import com.timeprice.app.ui.TimePriceApp
 import com.timeprice.app.ui.theme.TimePriceTheme
+import com.timeprice.app.recognition.PriceAccessibilityReader
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels { MainViewModel.Factory(application) }
     private var waitingForOverlaySettings = false
+    private var waitingForPriceReadSettings = false
     private var projectionConsentPending = false
     private var showPermissionDisclosure by mutableStateOf(false)
+    private var showPriceReaderGuide by mutableStateOf(false)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -65,8 +68,11 @@ class MainActivity : ComponentActivity() {
                     onDeleteHistory = viewModel::deleteHistory,
                     onClearHistory = viewModel::clearHistory,
                     showPermissionDisclosure = showPermissionDisclosure,
+                    showPriceReaderGuide = showPriceReaderGuide,
                     onConfirmPermissionDisclosure = ::confirmPermissionDisclosure,
-                    onCancelPermissionDisclosure = { showPermissionDisclosure = false }
+                    onCancelPermissionDisclosure = { showPermissionDisclosure = false },
+                    onOpenPriceReaderSettings = ::confirmPriceReaderGuide,
+                    onSkipPriceReader = ::skipPriceReaderGuide
                 )
             }
         }
@@ -75,6 +81,18 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.refreshPermissions()
+        if (waitingForPriceReadSettings) {
+            waitingForPriceReadSettings = false
+            val ready = priceReaderReady()
+            Toast.makeText(
+                this,
+                if (ready) "已开启时价价格读取，继续授权后优先原位覆盖"
+                else "未开启价格读取，将自动回退为不遮挡原价的旁注",
+                Toast.LENGTH_LONG
+            ).show()
+            if (!ready) viewModel.markWaiting("未开启价格读取，将使用不遮挡原价的旁注；可稍后在识别服务页开启")
+            continueToSystemPermissions()
+        }
         if (waitingForOverlaySettings) {
             waitingForOverlaySettings = false
             if (Settings.canDrawOverlays(this)) {
@@ -111,6 +129,36 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun proceedAfterPermissionDisclosure() {
+        val prefs = viewModel.uiState.value.preferences
+        if (prefs.preferInPlaceOverlay && !priceReaderReady() && !prefs.priceReaderGuideSeen) {
+            showPriceReaderGuide = true
+            return
+        }
+        continueToSystemPermissions()
+    }
+
+    private fun confirmPriceReaderGuide() {
+        if (!showPriceReaderGuide) return
+        showPriceReaderGuide = false
+        viewModel.updatePreferences { it.copy(priceReaderGuideSeen = true) }
+        waitingForPriceReadSettings = true
+        viewModel.markWaiting("请在系统设置中开启“时价价格读取”；也可以返回，届时自动改用旁注")
+        viewModel.refreshPermissions()
+        viewModel.openPriceAccessSettings()
+    }
+
+    private fun skipPriceReaderGuide() {
+        if (!showPriceReaderGuide) return
+        showPriceReaderGuide = false
+        viewModel.updatePreferences { it.copy(priceReaderGuideSeen = true) }
+        Toast.makeText(this, "将使用不遮挡原价的旁注；可稍后在识别服务页开启价格读取", Toast.LENGTH_LONG).show()
+        continueToSystemPermissions()
+    }
+
+    private fun priceReaderReady(): Boolean =
+        PriceAccessibilityReader.isEnabled(this) || PriceAccessibilityReader.isConnected()
+
+    private fun continueToSystemPermissions() {
         if (!Settings.canDrawOverlays(this)) {
             waitingForOverlaySettings = true
             viewModel.markWaiting("请先允许“显示在其他应用上层”，用于展示工时卡片")

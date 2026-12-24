@@ -43,6 +43,8 @@ enum class DisplayMode(val key: String) {
 
 data class AppPreferences(
     val autoRecognition: Boolean = false,
+    /** Default presentation preference; an unavailable accessibility reader always falls back to a side label. */
+    val preferInPlaceOverlay: Boolean = true,
     val overlayOpacity: Float = 0.94f,
     val displayMode: DisplayMode = DisplayMode.WORK_TIME,
     val recognitionIntervalMs: Int = 1000,
@@ -53,7 +55,8 @@ data class AppPreferences(
     val ballY: Int = -1,
     val statusBallEnabled: Boolean = true,
     val notificationAsked: Boolean = false,
-    val permissionDisclosureAccepted: Boolean = false
+    val permissionDisclosureAccepted: Boolean = false,
+    val priceReaderGuideSeen: Boolean = false
 )
 
 enum class RecognitionStatus(val label: String) {

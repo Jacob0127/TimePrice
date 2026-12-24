@@ -63,7 +63,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             overlayPermission = Settings.canDrawOverlays(app),
             notificationPermission = notificationsAllowed(),
             usageAccessPermission = SourceAppResolver.hasUsageAccess(app),
-            priceReadPermission = PriceAccessibilityReader.snapshot() != null
+            priceReadPermission = PriceAccessibilityReader.isEnabled(app) || PriceAccessibilityReader.isConnected()
         )
     }.stateIn(
         scope = viewModelScope,
@@ -76,7 +76,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             overlayPermission = Settings.canDrawOverlays(app),
             notificationPermission = notificationsAllowed(),
             usageAccessPermission = SourceAppResolver.hasUsageAccess(app),
-            priceReadPermission = PriceAccessibilityReader.snapshot() != null
+            priceReadPermission = PriceAccessibilityReader.isEnabled(app) || PriceAccessibilityReader.isConnected()
         )
     )
 

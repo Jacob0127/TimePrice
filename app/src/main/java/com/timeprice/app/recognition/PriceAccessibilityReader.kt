@@ -1,10 +1,12 @@
 package com.timeprice.app.recognition
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityManager
 import com.timeprice.app.domain.parser.AccessibilityPriceLineAssembler
 import com.timeprice.app.domain.parser.Bounds
 import com.timeprice.app.domain.parser.OcrBlock
@@ -126,6 +128,20 @@ class PriceAccessibilityReader : AccessibilityService() {
         const val REFRESH_INTERVAL_MS = 1000L
 
         fun isConnected(): Boolean = connected
+
+        /** Standard public API: tells UI whether the user enabled this service. */
+        fun isEnabled(context: Context): Boolean {
+            val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager ?: return false
+            return runCatching {
+                @Suppress("DEPRECATION")
+                manager.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+                    .any { info ->
+                        val serviceInfo = info.resolveInfo?.serviceInfo ?: return@any false
+                        serviceInfo.packageName == context.packageName &&
+                            serviceInfo.name.endsWith("PriceAccessibilityReader")
+                    }
+            }.getOrDefault(false)
+        }
         /** A missing event stream must not keep an expired price alive forever. */
         fun snapshot(maxAgeMs: Long = DEFAULT_MAX_AGE_MS): Snapshot? {
             if (!connected) return null

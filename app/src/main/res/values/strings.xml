@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">时价</string>
+    <string name="price_accessibility_label">时价价格读取</string>
     <string name="price_accessibility_description">用于在时价覆盖原价后，读取购物页面已公开显示的商品价格文字，以更新常驻工时。不读取密码、输入内容或聊天；只在本机处理，不上传，不执行点击。可在系统设置中随时关闭。</string>
 </resources>
 

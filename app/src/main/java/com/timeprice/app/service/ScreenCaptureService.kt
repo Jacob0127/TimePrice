@@ -119,6 +119,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
     private lateinit var statusBall: StatusBallController
     @Volatile private var cacheState = FastCacheState.empty
     @Volatile private var lastAccessibilityLine: Bounds? = null
+    @Volatile private var opaqueCoverLastFrame = false
     @Volatile private var frameSignature: String = ""
     @Volatile private var counters = RecognitionCounters()
     @Volatile private var lastProbeAtMs = 0L
@@ -193,7 +194,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         val prefs = repository.preferences.value
         overlay = OverlayController(this, prefs.overlayX, prefs.overlayY, this)
         overlay.updateAppearance(prefs.overlayOpacity, prefs.displayMode)
-        overlay.setCoverMode(PriceAccessibilityReader.snapshot()?.blocks?.isNotEmpty() == true)
+        overlay.setCoverMode(prefs.preferInPlaceOverlay && PriceAccessibilityReader.snapshot()?.blocks?.isNotEmpty() == true)
         val firstSize = screenSize()
         priceEvaluator = TrustedPriceEvaluator(verifiedCache, PriceParser, firstSize.x, firstSize.y)
         statusBall = StatusBallController(this, prefs.ballX, prefs.ballY, this)
@@ -202,6 +203,10 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         serviceScope.launch {
             repository.preferences.collectLatest { latest ->
                 overlay.updateAppearance(latest.overlayOpacity, latest.displayMode)
+                overlay.setCoverMode(
+                    latest.preferInPlaceOverlay &&
+                        PriceAccessibilityReader.snapshot()?.blocks?.isNotEmpty() == true
+                )
                 statusBall.updateOpacity(latest.overlayOpacity)
                 refreshStatusBall()
             }
@@ -526,23 +531,22 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
             // opaque cover current when the original digits are hidden from OCR.
             val accessible = PriceAccessibilityReader.snapshot()
             val hasExposedPrice = accessible != null && accessible.blocks.isNotEmpty()
-            withContext(Dispatchers.Main.immediate) { overlay.setCoverMode(hasExposedPrice) }
+            val preferInPlace = repository.preferences.value.preferInPlaceOverlay
+            withContext(Dispatchers.Main.immediate) { overlay.setCoverMode(preferInPlace && hasExposedPrice) }
             if (accessible != null && !hasExposedPrice) {
                 // Accessibility is enabled but this app exposes no usable price
                 // text (for example an image-only page). Use non-destructive
                 // OCR side labels instead of an opaque cover that cannot update.
                 overlay.setCoverMode(false)
             }
-            if (!overlay.isOpaqueCoverActive()) {
-                // The opaque label is a foreign window and is absent from the
-                // raw capture. If the original number is visible, an opaque
-                // block could mask a newly changed price under old bounds.
+            val coverActive = overlay.isOpaqueCoverActive()
+            val coverJustWithdrawn = opaqueCoverLastFrame && !coverActive
+            opaqueCoverLastFrame = coverActive
+            if (coverJustWithdrawn) {
+                // Price-reader access was revoked or the preference changed.
+                // The foreign cover is gone, so the next raw frame must be
+                // re-read instead of reusing an anchor measured under it.
                 invalidatePriceMemory(keepLatestSemantic = false)
-            }
-            if (!overlay.isOpaqueCoverActive()) {
-                // Do not leave an opaque block behind after price-reader access
-                // is revoked; continue below with normal full-screen OCR.
-                // Existing result is re-rendered as the non-destructive side label.
                 awaitingConfirmation = true
             }
             if (overlay.isOpaqueCoverActive() && accessible != null && accessible.packageName != packageName) {
@@ -981,6 +985,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         frameSignature = ""
         lastAccessibilityPackage = null
         lastAccessibilityLine = null
+        opaqueCoverLastFrame = false
         lastSamplingChange = false
     }
 
@@ -1214,7 +1219,14 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         repository.updateRecognition {
             it.copy(
                 status = RecognitionStatus.RUNNING,
-                message = "已识别当前售价，换算结果已更新",
+                message = if (overlay.isOpaqueCoverActive()) {
+                    "已识别当前售价，换算结果已原位更新"
+                } else {
+                    "已识别当前售价，换算结果已更新；旁注模式不遮挡原价" +
+                        if (repository.preferences.value.preferInPlaceOverlay &&
+                            !PriceAccessibilityReader.isEnabled(this)
+                        ) "（价格读取未授权）" else ""
+                },
                 activePrice = price,
                 activeProduct = outcome.productName,
                 activeWorkMinutes = calculation.roundedMinutes,

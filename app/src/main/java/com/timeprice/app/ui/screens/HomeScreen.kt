@@ -76,6 +76,11 @@ fun HomeScreen(
 ) {
     val settings = state.settings
     val recognition = state.recognition
+    val overlayPlacement = when {
+        !state.preferences.preferInPlaceOverlay -> "旁注模式"
+        state.priceReadPermission -> "原位覆盖（默认）"
+        else -> "旁注回退（价格读取未授权）"
+    }
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
@@ -196,7 +201,7 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("金额标注与状态球", style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.weight(1f))
+                Text("金额标注 · $overlayPlacement", style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.weight(1f))
                 Text(
                     when {
                         recognition.overlayAttached && !recognition.overlayHidden -> "已显示"

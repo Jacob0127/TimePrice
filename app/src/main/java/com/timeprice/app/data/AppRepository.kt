@@ -2,6 +2,7 @@ package com.timeprice.app.data
 
 import android.content.Context
 import com.timeprice.app.domain.model.AppPreferences
+import com.timeprice.app.domain.model.AppPreferenceMigration
 import com.timeprice.app.domain.model.CalculationMode
 import com.timeprice.app.domain.model.DisplayMode
 import com.timeprice.app.domain.model.HistoryRecord
@@ -72,6 +73,8 @@ class AppRepository(context: Context) {
         )
         prefs.edit()
             .putBoolean(KEY_AUTO_RECOGNITION, clean.autoRecognition)
+            .putBoolean(KEY_PREFER_IN_PLACE, clean.preferInPlaceOverlay)
+            .putInt(KEY_PREFERENCE_VERSION, AppPreferenceMigration.CURRENT_VERSION)
             .putFloat(KEY_OPACITY, clean.overlayOpacity)
             .putString(KEY_DISPLAY_MODE, clean.displayMode.key)
             .putInt(KEY_INTERVAL, clean.recognitionIntervalMs)
@@ -83,6 +86,7 @@ class AppRepository(context: Context) {
             .putBoolean(KEY_STATUS_BALL_ENABLED, clean.statusBallEnabled)
             .putBoolean(KEY_NOTIFICATION_ASKED, clean.notificationAsked)
             .putBoolean(KEY_PERMISSION_DISCLOSURE_ACCEPTED, clean.permissionDisclosureAccepted)
+            .putBoolean(KEY_PRICE_READER_GUIDE_SEEN, clean.priceReaderGuideSeen)
             .apply()
         _preferences.value = clean
     }
@@ -145,8 +149,21 @@ class AppRepository(context: Context) {
         )
     }
 
-    private fun loadPreferences(): AppPreferences = AppPreferences(
+    private fun loadPreferences(): AppPreferences {
+        val storedVersion = prefs.getInt(KEY_PREFERENCE_VERSION, 0)
+        val storedInPlace = if (prefs.contains(KEY_PREFER_IN_PLACE)) {
+            prefs.getBoolean(KEY_PREFER_IN_PLACE, true)
+        } else null
+        val migrated = AppPreferenceMigration.migrate(storedVersion, storedInPlace)
+        if (storedVersion != migrated.preferenceVersion || storedInPlace != migrated.preferInPlaceOverlay) {
+            prefs.edit()
+                .putInt(KEY_PREFERENCE_VERSION, migrated.preferenceVersion)
+                .putBoolean(KEY_PREFER_IN_PLACE, migrated.preferInPlaceOverlay)
+                .apply()
+        }
+        return AppPreferences(
         autoRecognition = prefs.getBoolean(KEY_AUTO_RECOGNITION, false),
+        preferInPlaceOverlay = migrated.preferInPlaceOverlay,
         overlayOpacity = prefs.getFloat(KEY_OPACITY, 0.94f),
         displayMode = DisplayMode.fromKey(prefs.getString(KEY_DISPLAY_MODE, null)),
         recognitionIntervalMs = prefs.getInt(KEY_INTERVAL, 1000),
@@ -157,8 +174,10 @@ class AppRepository(context: Context) {
         ballY = prefs.getInt(KEY_BALL_Y, -1),
         statusBallEnabled = prefs.getBoolean(KEY_STATUS_BALL_ENABLED, true),
         notificationAsked = prefs.getBoolean(KEY_NOTIFICATION_ASKED, false),
-        permissionDisclosureAccepted = prefs.getBoolean(KEY_PERMISSION_DISCLOSURE_ACCEPTED, false)
-    )
+        permissionDisclosureAccepted = prefs.getBoolean(KEY_PERMISSION_DISCLOSURE_ACCEPTED, false),
+        priceReaderGuideSeen = prefs.getBoolean(KEY_PRICE_READER_GUIDE_SEEN, false)
+        )
+    }
 
     private fun loadRecognition(): RecognitionUiState = RecognitionUiState(
         status = runCatching {
@@ -183,6 +202,8 @@ class AppRepository(context: Context) {
         private const val KEY_SCHEDULE = "work_schedule"
         private const val KEY_MONTHLY_DAYS = "monthly_days"
         private const val KEY_AUTO_RECOGNITION = "auto_recognition"
+        private const val KEY_PREFER_IN_PLACE = "prefer_in_place_overlay"
+        private const val KEY_PREFERENCE_VERSION = "preference_version"
         private const val KEY_OPACITY = "overlay_opacity"
         private const val KEY_DISPLAY_MODE = "display_mode"
         private const val KEY_INTERVAL = "recognition_interval"
@@ -194,6 +215,7 @@ class AppRepository(context: Context) {
         private const val KEY_STATUS_BALL_ENABLED = "status_ball_enabled"
         private const val KEY_NOTIFICATION_ASKED = "notification_asked"
         private const val KEY_PERMISSION_DISCLOSURE_ACCEPTED = "permission_disclosure_accepted"
+        private const val KEY_PRICE_READER_GUIDE_SEEN = "price_reader_guide_seen"
         private const val KEY_RECOGNITION_STATUS = "recognition_status"
         private const val KEY_RECOGNITION_MESSAGE = "recognition_message"
         private const val KEY_ACTIVE_PRICE = "active_price"

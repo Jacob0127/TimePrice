@@ -68,8 +68,11 @@ fun TimePriceApp(
     onDeleteHistory: (Long) -> Unit,
     onClearHistory: () -> Unit,
     showPermissionDisclosure: Boolean,
+    showPriceReaderGuide: Boolean,
     onConfirmPermissionDisclosure: () -> Unit,
-    onCancelPermissionDisclosure: () -> Unit
+    onCancelPermissionDisclosure: () -> Unit,
+    onOpenPriceReaderSettings: () -> Unit,
+    onSkipPriceReader: () -> Unit
 ) {
     var screen by rememberSaveable { mutableStateOf(AppScreen.HOME) }
     var salaryReturn by rememberSaveable { mutableStateOf(AppScreen.HOME) }
@@ -180,6 +183,12 @@ fun TimePriceApp(
             onCancel = onCancelPermissionDisclosure
         )
     }
+    if (showPriceReaderGuide) {
+        PriceReaderGuideDialog(
+            onOpenSettings = onOpenPriceReaderSettings,
+            onUseSideLabel = onSkipPriceReader
+        )
+    }
 }
 
 @Composable
@@ -200,10 +209,22 @@ private fun PermissionDisclosureDialog(onConfirm: () -> Unit, onCancel: () -> Un
                     color = Ink
                 )
                 Text(
-                    "• 悬浮窗：在购物页用可拖动的状态球显示识别进度，并在价格处显示工时标注；可隐藏状态球。系统共享气泡由 Android 管理。",
+                    "• 原位覆盖（默认优先）：会先用贴合原价的工时标注盖住商品金额。为在遮住 ¥680 等原金额后仍能继续发现 680→100 变化，需要在系统设置由你主动开启“时价价格读取”无障碍服务。时价不会自行授予或绕过系统确认。",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Ink,
                     modifier = Modifier.padding(top = 10.dp)
+                )
+                Text(
+                    "• 价格读取的范围：只读取页面公开显示的价格文字，不点击页面，不读取输入内容、密码或聊天，只在本机使用，可随时在系统设置关闭。未开启时自动回退为不遮挡原价的旁注。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                Text(
+                    "• 悬浮窗与状态球：显示可拖动的识别状态和工时标注；系统共享/录屏胶囊由 Android 管理。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink,
+                    modifier = Modifier.padding(top = 8.dp)
                 )
                 Text(
                     "• 屏幕捕获：仅用于本机 OCR 识别商品售价。只有你在随后系统弹窗中允许后才会读取屏幕，画面在内存中处理，不保存截图、不上传。",
@@ -239,6 +260,50 @@ private fun PermissionDisclosureDialog(onConfirm: () -> Unit, onCancel: () -> Un
                 modifier = Modifier.testTag("disclosure_cancel")
             ) {
                 Text("暂不开启", color = Muted)
+            }
+        }
+    )
+}
+
+@Composable
+private fun PriceReaderGuideDialog(onOpenSettings: () -> Unit, onUseSideLabel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onUseSideLabel,
+        modifier = Modifier.testTag("price_reader_guide_dialog"),
+        containerColor = Paper,
+        shape = RoundedCornerShape(26.dp),
+        title = {
+            Text("让原位覆盖持续识别新价格", style = MaterialTheme.typography.titleLarge, color = Ink)
+        },
+        text = {
+            ColumnLayout {
+                Text(
+                    "时价默认优先把工时写在原金额位置。一旦工时把 ¥680 这类数字盖住，普通截图 OCR 就看不到底下的金额，因此无法可靠继续发现 ¥680→¥100 或反向变化。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink
+                )
+                Text(
+                    "解决办法是你在系统设置中主动开启“时价价格读取”。它只读取页面公开显示的价格文字来确认变化和重算工时；不点击页面，不读取输入、密码或聊天，不保存截图，也不上传。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+                Text(
+                    "如果暂时不开启，时价会自动使用不遮挡原价的旁注；稍后仍可在“识别服务”页进入系统设置开启。应用不会自行授予无障碍权限。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Muted,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onOpenSettings, modifier = Modifier.testTag("price_reader_open_settings")) {
+                Text("去系统开启", color = Pine)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onUseSideLabel, modifier = Modifier.testTag("price_reader_use_side_label")) {
+                Text("先用旁注", color = Muted)
             }
         }
     )

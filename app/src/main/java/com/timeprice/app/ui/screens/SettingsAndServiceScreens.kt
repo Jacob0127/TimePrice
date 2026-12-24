@@ -100,6 +100,37 @@ fun SettingsScreen(
         CardSurface(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
+                    Text("原位覆盖原金额（默认）", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text(
+                        if (state.priceReadPermission) {
+                            "已开启价格读取：默认在金额原位显示贴合原价样式的工时，并在变化时继续识别。"
+                        } else {
+                            "默认优先原位覆盖；未授权“时价价格读取”时自动回退为不遮挡原价的旁注。"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Switch(
+                    checked = prefs.preferInPlaceOverlay,
+                    onCheckedChange = { checked -> onUpdatePreferences { it.copy(preferInPlaceOverlay = checked) } },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = White,
+                        checkedTrackColor = Pine,
+                        uncheckedThumbColor = White,
+                        uncheckedTrackColor = Line,
+                        uncheckedBorderColor = Line
+                    ),
+                    modifier = Modifier.testTag("in_place_overlay_switch")
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            ThinDivider()
+            Spacer(Modifier.height(15.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text("显示状态悬浮球", style = MaterialTheme.typography.titleMedium, color = Ink)
                     Text("小圆角球显示“正在识别 / 已转换 / 未识别到价格”，可拖动。系统共享胶囊由 Android 控制，可能仍会显示。", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 2.dp))
                 }
@@ -364,8 +395,8 @@ fun ServiceScreen(
             )
             ThinDivider()
             PermissionRow(
-                label = "价格读取（原位覆盖，可选）",
-                detail = "仅读取购物页公开显示的价格文字，用来在工时盖住原价后继续更新；不读取输入、密码或聊天，不点击页面。",
+                label = "时价价格读取（原位覆盖所需）",
+                detail = "由你在系统设置主动开启；仅读取公开价格文字，用来在工时盖住原价后继续发现 680→100 等变化；不读取输入、密码或聊天，不点击页面。",
                 granted = state.priceReadPermission,
                 grantedText = "已开启",
                 deniedText = "未开启"
@@ -413,15 +444,15 @@ fun ServiceScreen(
         )
         Spacer(Modifier.height(10.dp))
         SecondaryAction(
-            text = if (state.priceReadPermission) "管理价格读取（原位覆盖）" else "开启价格读取，原位覆盖原价",
+            text = if (state.priceReadPermission) "管理系统“时价价格读取”" else "前往开启“时价价格读取”，启用原位覆盖",
             onClick = onOpenPriceReadSettings,
             modifier = Modifier.fillMaxWidth().testTag("service_price_read")
         )
         Text(
             if (state.priceReadPermission) {
-                "原位覆盖已启用：工时以实色盖住原价，读取页面已公开的价格文字来更新；可在系统设置随时关闭。"
+                "原位覆盖已启用：优先把工时写在原金额位置，并读取页面已公开的价格文字来更新；可在系统设置随时关闭。"
             } else {
-                "未开启时，自动识别仍可用，工时显示在价格旁，不遮住原价。开启系统“价格读取”后，才会盖住原价并尝试持续更新。"
+                "未开启时，自动识别仍可用，但会如实回退为工时旁注，不遮挡原价。开启系统“时价价格读取”后，才会在原金额处显示并持续检测变化。"
             },
             style = MaterialTheme.typography.bodySmall,
             color = if (state.priceReadPermission) Muted else Accent,

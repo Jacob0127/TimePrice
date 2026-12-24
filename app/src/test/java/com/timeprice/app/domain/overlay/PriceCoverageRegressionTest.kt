@@ -52,7 +52,7 @@ class PriceCoverageRegressionTest {
         assertTrue(source.contains("if (phase == Phase.PRICE && windowAttached && !expanded) render()"))
         val service = java.io.File("src/main/java/com/timeprice/app/service/ScreenCaptureService.kt").readText()
         assertTrue(service.contains("val hasExposedPrice = accessible != null && accessible.blocks.isNotEmpty()"))
-        assertTrue(service.contains("overlay.setCoverMode(hasExposedPrice)"))
+        assertTrue(service.contains("overlay.setCoverMode(preferInPlace && hasExposedPrice)"))
         assertTrue(service.contains("if (accessible != null && !hasExposedPrice)"))
     }
 
