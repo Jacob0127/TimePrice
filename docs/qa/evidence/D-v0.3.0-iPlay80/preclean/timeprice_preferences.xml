@@ -1,0 +1,30 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="work_schedule">alternating_week</string>
+    <string name="display_mode">work_time</string>
+    <long name="active_minutes" value="-1" />
+    <float name="overlay_opacity" value="0.94" />
+    <int name="status_ball_x" value="613" />
+    <string name="recognition_message">自动识别已停止</string>
+    <string name="calc_mode">monthly</string>
+    <int name="status_ball_y" value="936" />
+    <boolean name="overlay_hidden" value="false" />
+    <string name="active_product"></string>
+    <string name="monthly_days">23.83</string>
+    <boolean name="history_enabled" value="false" />
+    <boolean name="onboarding_complete" value="true" />
+    <boolean name="auto_recognition" value="false" />
+    <string name="recognition_status">IDLE</string>
+    <string name="active_price"></string>
+    <int name="recognition_interval" value="1000" />
+    <boolean name="status_ball_enabled" value="true" />
+    <boolean name="foreground_alive" value="false" />
+    <string name="monthly_salary">5000.0</string>
+    <boolean name="notification_asked" value="true" />
+    <string name="hourly_rate">17.484962931878584</string>
+    <int name="overlay_x" value="-1" />
+    <int name="overlay_y" value="-1" />
+    <boolean name="overlay_attached" value="false" />
+    <string name="daily_hours">12.0</string>
+    <boolean name="permission_disclosure_accepted" value="true" />
+</map>

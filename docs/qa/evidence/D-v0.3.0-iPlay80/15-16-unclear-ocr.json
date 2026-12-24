@@ -1,0 +1,392 @@
+[
+  {
+    "image": "docs\\qa\\evidence\\D-v0.3.0-iPlay80\\15-unclear-after3s.png",
+    "rows": [
+      {
+        "text": "03:15",
+        "score": 0.9677,
+        "left": 78,
+        "top": 0,
+        "right": 148,
+        "bottom": 25,
+        "cx": 113,
+        "cy": 12
+      },
+      {
+        "text": "79",
+        "score": 0.9995,
+        "left": 743,
+        "top": 3,
+        "right": 764,
+        "bottom": 20,
+        "cx": 754,
+        "cy": 12
+      },
+      {
+        "text": "TIMEPRICE·QAFIXTURE",
+        "score": 0.9908,
+        "left": 22,
+        "top": 45,
+        "right": 239,
+        "bottom": 65,
+        "cx": 130,
+        "cy": 55
+      },
+      {
+        "text": "场景D·价格并列",
+        "score": 0.9979,
+        "left": 22,
+        "top": 70,
+        "right": 182,
+        "bottom": 97,
+        "cx": 102,
+        "cy": 84
+      },
+      {
+        "text": "商品名称：静音保温杯",
+        "score": 0.9986,
+        "left": 24,
+        "top": 115,
+        "right": 305,
+        "bottom": 148,
+        "cx": 164,
+        "cy": 132
+      },
+      {
+        "text": "活动价：￥199",
+        "score": 0.9632,
+        "left": 231,
+        "top": 191,
+        "right": 570,
+        "bottom": 248,
+        "cx": 400,
+        "cy": 220
+      },
+      {
+        "text": "会员价：￥168",
+        "score": 0.9465,
+        "left": 227,
+        "top": 284,
+        "right": 578,
+        "bottom": 341,
+        "cx": 402,
+        "cy": 312
+      },
+      {
+        "text": "原价：￥299",
+        "score": 0.9552,
+        "left": 22,
+        "top": 380,
+        "right": 168,
+        "bottom": 414,
+        "cx": 95,
+        "cy": 397
+      },
+      {
+        "text": "QA场景控制",
+        "score": 0.9992,
+        "left": 23,
+        "top": 434,
+        "right": 116,
+        "bottom": 455,
+        "cx": 70,
+        "cy": 444
+      },
+      {
+        "text": "低价商品",
+        "score": 0.9997,
+        "left": 360,
+        "top": 472,
+        "right": 440,
+        "bottom": 503,
+        "cx": 400,
+        "cy": 488
+      },
+      {
+        "text": "普通商品",
+        "score": 0.9989,
+        "left": 112,
+        "top": 473,
+        "right": 189,
+        "bottom": 501,
+        "cx": 150,
+        "cy": 487
+      },
+      {
+        "text": "混合干扰",
+        "score": 0.9953,
+        "left": 612,
+        "top": 473,
+        "right": 692,
+        "bottom": 501,
+        "cx": 652,
+        "cy": 487
+      },
+      {
+        "text": "动态变化",
+        "score": 0.9998,
+        "left": 360,
+        "top": 529,
+        "right": 440,
+        "bottom": 556,
+        "cx": 400,
+        "cy": 542
+      },
+      {
+        "text": "空白页面",
+        "score": 0.9988,
+        "left": 611,
+        "top": 529,
+        "right": 691,
+        "bottom": 557,
+        "cx": 651,
+        "cy": 543
+      },
+      {
+        "text": "不明确页",
+        "score": 0.9998,
+        "left": 112,
+        "top": 531,
+        "right": 188,
+        "bottom": 556,
+        "cx": 150,
+        "cy": 544
+      },
+      {
+        "text": "禁止截屏",
+        "score": 0.9992,
+        "left": 172,
+        "top": 582,
+        "right": 253,
+        "bottom": 613,
+        "cx": 212,
+        "cy": 598
+      },
+      {
+        "text": "重置夹具",
+        "score": 0.9978,
+        "left": 548,
+        "top": 583,
+        "right": 629,
+        "bottom": 613,
+        "cx": 588,
+        "cy": 598
+      },
+      {
+        "text": "仅用于本地QA测试·无网络权限",
+        "score": 0.9991,
+        "left": 290,
+        "top": 638,
+        "right": 512,
+        "bottom": 658,
+        "cx": 401,
+        "cy": 648
+      },
+      {
+        "text": "确认价格中",
+        "score": 0.9997,
+        "left": 641,
+        "top": 948,
+        "right": 715,
+        "bottom": 972,
+        "cx": 678,
+        "cy": 960
+      }
+    ]
+  },
+  {
+    "image": "docs\\qa\\evidence\\D-v0.3.0-iPlay80\\16-unclear-after15s.png",
+    "rows": [
+      {
+        "text": "03:44",
+        "score": 0.989,
+        "left": 78,
+        "top": 0,
+        "right": 148,
+        "bottom": 24,
+        "cx": 113,
+        "cy": 12
+      },
+      {
+        "text": "79",
+        "score": 0.9995,
+        "left": 743,
+        "top": 3,
+        "right": 764,
+        "bottom": 20,
+        "cx": 754,
+        "cy": 12
+      },
+      {
+        "text": "TIMEPRICE·QAFIXTURE",
+        "score": 0.9908,
+        "left": 22,
+        "top": 45,
+        "right": 239,
+        "bottom": 65,
+        "cx": 130,
+        "cy": 55
+      },
+      {
+        "text": "场景D·价格并列",
+        "score": 0.9979,
+        "left": 22,
+        "top": 70,
+        "right": 182,
+        "bottom": 97,
+        "cx": 102,
+        "cy": 84
+      },
+      {
+        "text": "商品名称：静音保温杯",
+        "score": 0.9986,
+        "left": 24,
+        "top": 115,
+        "right": 305,
+        "bottom": 148,
+        "cx": 164,
+        "cy": 132
+      },
+      {
+        "text": "活动价：￥199",
+        "score": 0.9632,
+        "left": 231,
+        "top": 191,
+        "right": 570,
+        "bottom": 248,
+        "cx": 400,
+        "cy": 220
+      },
+      {
+        "text": "会员价：￥168",
+        "score": 0.9465,
+        "left": 227,
+        "top": 284,
+        "right": 578,
+        "bottom": 341,
+        "cx": 402,
+        "cy": 312
+      },
+      {
+        "text": "原价：￥299",
+        "score": 0.9552,
+        "left": 22,
+        "top": 380,
+        "right": 168,
+        "bottom": 414,
+        "cx": 95,
+        "cy": 397
+      },
+      {
+        "text": "QA场景控制",
+        "score": 0.9994,
+        "left": 23,
+        "top": 434,
+        "right": 116,
+        "bottom": 455,
+        "cx": 70,
+        "cy": 444
+      },
+      {
+        "text": "低价商品",
+        "score": 0.9997,
+        "left": 360,
+        "top": 472,
+        "right": 440,
+        "bottom": 503,
+        "cx": 400,
+        "cy": 488
+      },
+      {
+        "text": "普通商品",
+        "score": 0.9989,
+        "left": 112,
+        "top": 473,
+        "right": 189,
+        "bottom": 501,
+        "cx": 150,
+        "cy": 487
+      },
+      {
+        "text": "混合干扰",
+        "score": 0.9953,
+        "left": 612,
+        "top": 473,
+        "right": 692,
+        "bottom": 501,
+        "cx": 652,
+        "cy": 487
+      },
+      {
+        "text": "动态变化",
+        "score": 0.9998,
+        "left": 360,
+        "top": 529,
+        "right": 440,
+        "bottom": 556,
+        "cx": 400,
+        "cy": 542
+      },
+      {
+        "text": "空白页面",
+        "score": 0.9988,
+        "left": 611,
+        "top": 529,
+        "right": 691,
+        "bottom": 557,
+        "cx": 651,
+        "cy": 543
+      },
+      {
+        "text": "不明确页",
+        "score": 0.9998,
+        "left": 112,
+        "top": 531,
+        "right": 188,
+        "bottom": 556,
+        "cx": 150,
+        "cy": 544
+      },
+      {
+        "text": "禁止截屏",
+        "score": 0.9992,
+        "left": 172,
+        "top": 582,
+        "right": 253,
+        "bottom": 613,
+        "cx": 212,
+        "cy": 598
+      },
+      {
+        "text": "重置夹具",
+        "score": 0.9978,
+        "left": 548,
+        "top": 583,
+        "right": 629,
+        "bottom": 613,
+        "cx": 588,
+        "cy": 598
+      },
+      {
+        "text": "仅用于本地QA测试·无网络权限",
+        "score": 0.9991,
+        "left": 290,
+        "top": 638,
+        "right": 512,
+        "bottom": 658,
+        "cx": 401,
+        "cy": 648
+      },
+      {
+        "text": "多个价格待确认",
+        "score": 0.9976,
+        "left": 630,
+        "top": 949,
+        "right": 724,
+        "bottom": 970,
+        "cx": 677,
+        "cy": 960
+      }
+    ]
+  }
+]

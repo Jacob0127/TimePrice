@@ -1,0 +1,12 @@
+TASK 1000:com.android.settings.root id=8 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.android.settings/.SubSettings 28eae78 pid=8116 userId=0 uid=1000 displayId=0(type=INTERNAL)
+    Failure while dumping the activity: java.io.IOException: Timeout
+
+TASK 10220:com.android.camera.CameraActivity id=11 userId=0 displayId=0(type=INTERNAL)
+  ACTIVITY com.android.camera2/com.android.camera.CameraLauncher 8610d25 pid=13498 userId=0 uid=10220 displayId=0(type=INTERNAL)
+
+*** SERVICE 'activity' DUMP TIMEOUT (10000ms) EXPIRED ***
+
+
+*** SERVICE 'activity' DUMP TIMEOUT (10000ms) EXPIRED ***
+

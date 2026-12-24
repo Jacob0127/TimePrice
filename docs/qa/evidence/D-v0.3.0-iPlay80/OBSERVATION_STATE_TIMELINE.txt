@@ -1,0 +1,74 @@
+P03D205093812428 / iPlay80 / Android17 API37 / 用户 v0.3.0 code8
+性质：旧 v0.3.0 反馈复现的会话回读记录；由执行时的 adb 只读输出整理，不是 v0.4.0 结果，原始截图/OCR另存同目录。
+默认状态：enabled_accessibility_services空、accessibility_enabled=0、用户原工资5000/12h/23.83天、history_enabled=false、原屏超时60000ms。
+
+[服务启动后，切夹具前，时价前台自保护]
+active_minutes=-1
+recognition_message=时价在前台，已暂停识别；打开购物或测试页面后自动开始
+auto_recognition=true
+recognition_status=RUNNING
+active_price空
+foreground_alive=true
+overlay_attached=false
+dumpsys media_projection: packageName=com.timeprice.app type=TYPE_SCREEN_CAPTURE, mirror displayId=6
+
+[切普通夹具约3秒]
+active_minutes=2333
+recognition_message=已识别当前售价，换算结果已更新
+active_product=静音保温杯
+history_enabled=false
+auto_recognition=true
+recognition_status=RUNNING
+active_price=680.0
+foreground_alive=true
+overlay_attached=true
+截图11 OCR：原到手价¥680仍可见；右侧38小时53分；底部球已转换/38小时53分。
+
+[设备02:00:56 点击低价商品]
+[约+2秒]
+active_minutes=-1
+recognition_message=正在检查当前画面
+active_product空
+recognition_status=RUNNING
+active_price空
+overlay_attached=false
+截图12 OCR：夹具清楚显示到手价¥100；球正在识别。
+
+[较后截图13]
+recognition_message=暂未识别到可靠价格
+active_price空
+active_minutes=-1
+overlay_attached=false
+截图13 OCR：到手价¥100清楚可见；球未识别到价格。
+
+[设备02:02:29，点击后约93秒]
+recognition_message=暂未识别到可靠价格
+active_price空
+active_minutes=-1
+overlay_attached=false
+recognition_status=RUNNING
+
+[设备02:02:49 点击不明确页]
+[约+3秒]
+recognition_message=正在确认价格，请保持页面稳定
+active_price空
+active_minutes=-1
+recognition_status=RUNNING
+截图15 OCR：活动价¥199、会员价¥168、原价¥299；球确认价格中。
+
+[设备02:03:22，约+33秒]
+recognition_message=多个价格无法确定，暂不换算
+active_price空
+active_minutes=-1
+history_enabled=false
+recognition_status=RUNNING
+截图16 OCR：球多个价格待确认；199/168/299原价均可见，无工时覆盖。
+点击球后截图17为时价首页，未见199/168候选详单。
+
+[观察结束]
+18-observation-history.db recognition_history count=0。
+停止自有包，恢复preclean字节备份后：
+device sha256 prefs=324e2ed3d4f409661632f0a5322ab947feeee9e95e375b98b055535dea1fa857
+device sha256 db=b1620ed3ecb4fa54beb0ad358ffd6c3b142747d046b663d82ae83c33467efa68
+DB integrity_check=ok, count=0。
+screen_off_timeout=60000；enabled_accessibility_services空；accessibility_enabled=0；MediaProjection=null；com.timeprice.app服务无记录；/data/local/tmp/tp_restore*不存在。
