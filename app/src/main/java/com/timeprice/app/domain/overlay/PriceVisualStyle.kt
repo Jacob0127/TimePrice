@@ -82,15 +82,23 @@ object InlinePriceTextFitter {
         return FittedInlineText(minimumSize, rawScale.coerceIn(MIN_POSITIVE_HORIZONTAL_SCALE, 1f))
     }
 
-    fun widthUnits(text: String): Double = text.sumOf { ch ->
-        when {
-            ch == ' ' -> 0.32
-            ch.code >= 0x2E80 -> 1.0
-            ch in ".,:：，。·" -> 0.42
-            ch in "¥￥" -> 0.62
-            ch in "0123456789" -> 0.56
-            ch.isLetter() -> 0.58
-            else -> 0.56
+    fun widthUnits(text: String): Double {
+        // Duration-style H:MM renders with the system condensed sans family;
+        // use its narrower digit/colon advances so the height target is not
+        // sacrificed merely because the amount token is narrow.
+        val condensedDuration = text.length in 3..8 && ':' in text && text.all { it.isDigit() || it == ':' }
+        return text.sumOf { ch ->
+            when {
+                ch == ' ' -> 0.32
+                ch.code >= 0x2E80 -> 1.0
+                condensedDuration && ch.isDigit() -> 0.50
+                condensedDuration && ch == ':' -> 0.32
+                ch in ".,:：，。·" -> 0.42
+                ch in "¥￥" -> 0.62
+                ch in "0123456789" -> 0.56
+                ch.isLetter() -> 0.58
+                else -> 0.56
+            }
         }
     }
 

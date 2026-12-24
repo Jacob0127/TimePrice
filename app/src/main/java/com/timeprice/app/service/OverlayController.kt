@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.provider.Settings
 import android.util.DisplayMetrics
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -474,6 +475,10 @@ class OverlayController(
         val correctedScale = if (measured * fitted.horizontalScale > availableWidth) {
             (availableWidth / measured).coerceIn(0.001f, fitted.horizontalScale)
         } else fitted.horizontalScale
+        Log.i(
+            "TimePriceOverlay",
+            "inline layout ink=${style.inkHeightPx} degraded=${style.isDegraded} row=${result?.rowSpace} cover=${cover.width}x${cover.height} form=${plan.form} size=${plan.fitted.textSizePx} scale=$correctedScale"
+        )
         label.pivotX = cover.width / 2f
         label.pivotY = cover.height / 2f
         label.scaleX = correctedScale

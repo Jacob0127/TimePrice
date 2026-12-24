@@ -80,6 +80,7 @@ import com.timeprice.app.domain.recognition.AdaptiveSamplingPolicy
 import com.timeprice.app.domain.recognition.SamplingContext
 import com.timeprice.app.recognition.ScreenChangeDetails
 import com.timeprice.app.domain.recognition.StatusPresentationPolicy
+import com.timeprice.app.domain.recognition.StablePageRetryPolicy
 import com.timeprice.app.recognition.LumaChangeDetector
 import com.timeprice.app.recognition.DeviceLockState
 import com.timeprice.app.recognition.LockStateTracker
@@ -114,8 +115,10 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val processing = AtomicBoolean(false)
     private val detector = LumaChangeDetector()
+    private val quickChangeDetector = LumaChangeDetector()
     private val debouncer = PriceDebouncer()
     private val ambiguousConfirmation = AmbiguousPriceConfirmationTracker()
+    private val stablePageRetry = StablePageRetryPolicy(NO_PRICE_RETRY_MS)
     private val protectedFrameDetector = ProtectedFrameDetector()
     private val historyWriteGate = HistoryWriteGate()
     private var activeHistoryRowId: Long? = null
@@ -161,6 +164,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
     @Volatile private var lastFrameHeight = 0
     @Volatile private var anchorMissingSince = 0L
     @Volatile private var lastCaptureAt = 0L
+    @Volatile private var lastQuickProbeAt = 0L
     @Volatile private var nextAllowedAt = 0L
     @Volatile private var failureStreak = 0
 
@@ -453,7 +457,9 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                 cachedHitsSinceFullCheck = cacheState.hitsSinceFullCheck
             )
         )
-        if (now < nextAllowedAt || now - lastCaptureAt < interval) {
+        val waitingForRetry = now < nextAllowedAt
+        val quickProbeDue = waitingForRetry && now - lastQuickProbeAt >= QUICK_CHANGE_PROBE_MS
+        if (now - lastCaptureAt < interval || (waitingForRetry && !quickProbeDue)) {
             runCatching { provider.acquireLatestImage()?.close() }
             return
         }
@@ -465,6 +471,25 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         if (image == null) {
             processing.set(false)
             return
+        }
+        val quickSamples = runCatching { sampleImageForChange(image) }.getOrNull()
+        if (waitingForRetry) {
+            lastQuickProbeAt = now
+            val changed = quickSamples != null &&
+                quickChangeDetector.observeDetailed(quickSamples).change == ScreenChange.CHANGED
+            if (!changed) {
+                runCatching { image.close() }
+                processing.set(false)
+                return
+            }
+            // A real scroll/page change bypasses the no-price backoff immediately
+            // and begins a fresh bounded recovery burst.
+            nextAllowedAt = 0L
+            stablePageRetry.onSignificantChange(now)
+            lastSamplingChange = true
+        } else if (quickSamples != null) {
+            quickChangeDetector.observe(quickSamples)
+            lastQuickProbeAt = now
         }
         val bitmap = try {
             copyImage(image)
@@ -507,6 +532,32 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         // regions. Only the OCR working copy is bounded; returned coordinates
         // are mapped back into this bitmap's coordinate space.
         return cropped
+    }
+
+    /** Sparse luma read directly from the projection Image; avoids bitmap copies during backoff. */
+    private fun sampleImageForChange(image: Image): IntArray? {
+        val plane = image.planes.firstOrNull() ?: return null
+        val buffer = plane.buffer
+        val pixelStride = plane.pixelStride
+        val rowStride = plane.rowStride
+        val width = image.width
+        val height = image.height
+        if (pixelStride <= 0 || rowStride <= 0 || width <= 0 || height <= 0) return null
+        val limit = buffer.limit()
+        val result = IntArray(LumaChangeDetector.WIDTH * LumaChangeDetector.HEIGHT)
+        for (gy in 0 until LumaChangeDetector.HEIGHT) {
+            val py = ((gy + 0.5f) * height / LumaChangeDetector.HEIGHT).toInt().coerceIn(0, height - 1)
+            for (gx in 0 until LumaChangeDetector.WIDTH) {
+                val px = ((gx + 0.5f) * width / LumaChangeDetector.WIDTH).toInt().coerceIn(0, width - 1)
+                val offset = py * rowStride + px * pixelStride
+                if (offset < 0 || offset + 2 >= limit) return null
+                val r = buffer.get(offset).toInt() and 0xFF
+                val g = buffer.get(offset + 1).toInt() and 0xFF
+                val b = buffer.get(offset + 2).toInt() and 0xFF
+                result[gy * LumaChangeDetector.WIDTH + gx] = (r * 77 + g * 150 + b * 29) ushr 8
+            }
+        }
+        return result
     }
 
     private suspend fun processFrame(
@@ -817,6 +868,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                 debouncer.reset()
                 failureStreak = 0
                 nextAllowedAt = 0L
+                stablePageRetry.clear()
                 lastSamplingChange = true
                 return
             }
@@ -1032,14 +1084,25 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                 }
             }
             failureStreak = 0
-            nextAllowedAt = 0L
-            if (change == ScreenChange.CHANGED || change == ScreenChange.FIRST) lastSamplingChange = true
-            if (outcome.type != PriceOutcomeType.PRICE && awaitingConfirmation) lastSamplingChange = true
+            if (outcome.type == PriceOutcomeType.NO_PRICE) {
+                // A static page with no price is not a dead end. Retry OCR on a
+                // bounded cadence so a clear single-price page recovers within
+                // seconds after scrolling away from an ambiguous layout.
+                awaitingConfirmation = true
+                nextAllowedAt = stablePageRetry.onNoPrice(SystemClock.elapsedRealtime())
+                lastSamplingChange = true
+            } else {
+                stablePageRetry.clear()
+                nextAllowedAt = 0L
+                if (change == ScreenChange.CHANGED || change == ScreenChange.FIRST) lastSamplingChange = true
+                if (outcome.type != PriceOutcomeType.PRICE && awaitingConfirmation) lastSamplingChange = true
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
             Log.w(TAG, "OCR pass failed", error)
             failureStreak += 1
+            stablePageRetry.clear()
             invalidatePriceMemory(keepLatestSemantic = false)
             val base = repository.preferences.value.recognitionIntervalMs.toLong()
             val backoff = min(15000L, base * (1L shl min(failureStreak - 1, 4)))
@@ -1084,6 +1147,9 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         lastAccessibilityLine = null
         opaqueCoverLastFrame = false
         ambiguousConfirmation.reset()
+        stablePageRetry.clear()
+        quickChangeDetector.reset()
+        lastQuickProbeAt = 0L
         lastSamplingChange = false
     }
 
@@ -2170,6 +2236,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         private val STRONG_PRICE_HINT = Regex("(?:¥|￥|CN¥|CNY|RMB|元|块|到手价|优惠价|活动价|券后价|会员价|特价|现价|售价|价格|补贴价|秒杀价|直播价|促销价|折后价)", RegexOption.IGNORE_CASE)
         private val PRICE_NUMBER_HINT = Regex("[0-9]")
         private const val ANCHOR_MISSING_GRACE_MS = 2400L
+        private const val NO_PRICE_RETRY_MS = 1000L
+        private const val QUICK_CHANGE_PROBE_MS = 500L
         private const val ACCESSIBILITY_SNAPSHOT_MAX_AGE_MS = 2500L
         private val STRONG_PRICE_REGEX = Regex("(?:¥|￥)\\s*[0-9]|[0-9]\\s*(?:元|块)|(?:到手价|活动价|现价|券后价|会员价)\\s*[:：]?\\s*[0-9]")
         private val ACCESSIBILITY_NUMBER = Regex("(?<![0-9])(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\\.[0-9]{1,2})?(?![0-9])")
