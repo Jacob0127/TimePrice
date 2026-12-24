@@ -244,6 +244,14 @@ object CompactWorkTimeFormatter {
         return if (rest == 0L) "${hours}时" else "${hours}时${rest}分"
     }
 
+    /** Short duration-style fallback used only when an amount row is extremely narrow. */
+    fun inlineAlternateDuration(minutes: Long): String {
+        if (minutes < 60L || minutes % 60L == 0L) return inlineDuration(minutes)
+        val hours = minutes / 60L
+        val rest = minutes % 60L
+        return "$hours:${rest.toString().padStart(2, '0')}"
+    }
+
     fun inlineWorkDays(days: Double): String {
         if (!days.isFinite() || days <= 0.0) return "不足0.01天"
         val rounded = BigDecimal.valueOf(days).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros()

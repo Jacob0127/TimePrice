@@ -185,7 +185,9 @@ object PriceParser {
     private data class ScoredCandidate(
         val match: RawMatch,
         val score: Int,
-        val productName: String?
+        val productName: String?,
+        val positiveEvidence: Boolean,
+        val semanticLabel: String?
     )
 
     fun parse(
@@ -224,15 +226,24 @@ object PriceParser {
             )
         }
         val second = grouped.getOrNull(1)
-        if (second != null && second.score >= MIN_SCORE && best.score - second.score < MIN_SCORE_GAP) {
-            val closeCandidates = grouped.filter {
+        val strongPositive = grouped.filter { it.positiveEvidence && it.score >= MIN_SCORE }
+        val ambiguityPool = when {
+            // Two distinct visible sale labels (e.g. 活动价 and 会员价) are
+            // competing current prices even when layout bonuses make one score
+            // higher. Collect them as page-level candidates instead of picking
+            // the frame's arbitrary best.
+            strongPositive.size >= 2 -> strongPositive
+            second != null && second.score >= MIN_SCORE && best.score - second.score < MIN_SCORE_GAP -> grouped.filter {
                 it.score >= MIN_SCORE && best.score - it.score < MIN_SCORE_GAP
-            }.take(MAX_AMBIGUOUS_CANDIDATES)
-            val publicCandidates = closeCandidates.map { candidate ->
+            }
+            else -> emptyList()
+        }.take(MAX_AMBIGUOUS_CANDIDATES)
+        if (ambiguityPool.size >= 2) {
+            val publicCandidates = ambiguityPool.map { candidate ->
                 val raw = candidate.match.raw.trim()
                 PriceCandidate(
                     value = candidate.match.value,
-                    label = candidateLabelRegex.find(raw)?.value,
+                    label = candidate.semanticLabel ?: candidateLabelRegex.find(raw)?.value,
                     rawText = raw,
                     bounds = ordered.getOrNull(candidate.match.blockIndex)?.bounds
                 )
@@ -240,7 +251,7 @@ object PriceParser {
             return PriceOutcome(
                 PriceOutcomeType.UNCERTAIN,
                 score = best.score,
-                rawText = best.match.raw + " / " + second.match.raw,
+                rawText = ambiguityPool[0].match.raw + " / " + ambiguityPool[1].match.raw,
                 reason = ambiguousReason(publicCandidates),
                 ambiguousCandidates = publicCandidates
             )
@@ -352,7 +363,9 @@ object PriceParser {
         val labelNeighbours = neighbours.filter { isStandaloneLabel(ordered[it].text) }
         val negativeNeighbour = labelNeighbours.any { negativeLabelOnly.matches(normalizeLabel(ordered[it].text)) }
         if (negativeNeighbour && !match.explicitPriceKeyword) return null
-        val positiveNeighbour = labelNeighbours.any { positiveLabelOnly.matches(normalizeLabel(ordered[it].text)) }
+        val positiveNeighbourBlock = labelNeighbours.map { ordered[it] }
+            .firstOrNull { positiveLabelOnly.matches(normalizeLabel(it.text)) }
+        val positiveNeighbour = positiveNeighbourBlock != null
         val nearbyDeal = match.explicitPriceKeyword || positiveNeighbour
 
         var score = 0
@@ -363,7 +376,15 @@ object PriceParser {
         if (nearbyDeal) score += 25
         val productName = findProductName(index, ordered, width, height)
         if (productName != null) score += 10
-        return ScoredCandidate(match, score, productName)
+        val semanticLabel = candidateLabelRegex.find(match.raw)?.value
+            ?: positiveNeighbourBlock?.let { candidateLabelRegex.find(normalizeLabel(it.text))?.value }
+        return ScoredCandidate(
+            match = match,
+            score = score,
+            productName = productName,
+            positiveEvidence = nearbyDeal,
+            semanticLabel = semanticLabel
+        )
     }
 
     /**

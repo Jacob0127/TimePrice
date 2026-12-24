@@ -30,7 +30,8 @@ class AppPreferenceMigrationTest {
         assertTrue(repository.contains("KEY_PREFER_IN_PLACE = \"prefer_in_place_overlay\""))
         assertTrue(repository.contains("preferInPlaceOverlay = migrated.preferInPlaceOverlay"))
         val service = java.io.File("src/main/java/com/timeprice/app/service/ScreenCaptureService.kt").readText()
-        assertTrue(service.contains("overlay.setCoverMode(preferInPlace && hasExposedPrice)"))
+        assertTrue(service.contains("overlay.setCoverMode(preferInPlace && (hasExposedPrice || keepAllocatedCover))"))
+        assertTrue(service.contains("accessible == null && PriceAccessibilityReader.isConnected()"))
         assertTrue(service.contains("coverJustWithdrawn"))
     }
 

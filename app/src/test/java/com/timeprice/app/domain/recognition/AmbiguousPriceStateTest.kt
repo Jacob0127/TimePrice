@@ -52,6 +52,36 @@ class AmbiguousPriceStateTest {
         assertTrue(recovered.ambiguousCandidates.isEmpty())
     }
 
+    @Test fun m3SeparatedLabelAndAmountRowsBecomeLabeledCandidates() {
+        val splitRows = listOf(
+            OcrBlock("活动价：", Bounds(498, 245, 746, 320)),
+            OcrBlock("￥199", Bounds(556, 341, 721, 404)),
+            OcrBlock("会员价：", Bounds(493, 449, 750, 531)),
+            OcrBlock("￥168", Bounds(554, 552, 725, 618)),
+            OcrBlock("原价：￥299", Bounds(431, 671, 617, 711))
+        )
+        val outcome = PriceParser.parse(splitRows, 1280, 800)
+        assertEquals(PriceOutcomeType.UNCERTAIN, outcome.type)
+        assertEquals(PriceDecision.AMBIGUOUS, outcome.decision)
+        assertEquals(listOf(199.0, 168.0), outcome.ambiguousCandidates.map { it.value })
+        assertEquals(listOf("活动价", "会员价"), outcome.ambiguousCandidates.map { it.label })
+    }
+
+    @Test fun twoStrongPositiveLabelsStayAmbiguousEvenWhenLayoutBonusesCreateScoreGap() {
+        val blocks = listOf(
+            OcrBlock("商品名称：静音保温杯", Bounds(100, 100, 800, 150)),
+            OcrBlock("活动价：", Bounds(300, 200, 500, 255)),
+            OcrBlock("¥199", Bounds(300, 265, 460, 325)),
+            OcrBlock("会员价：", Bounds(1170, 400, 1279, 455)),
+            OcrBlock("¥168", Bounds(1200, 470, 1280, 530))
+        )
+        val outcome = PriceParser.parse(blocks, 1280, 800)
+        assertEquals(PriceOutcomeType.UNCERTAIN, outcome.type)
+        assertEquals(PriceDecision.AMBIGUOUS, outcome.decision)
+        assertEquals(setOf(199.0, 168.0), outcome.ambiguousCandidates.map { it.value }.toSet())
+        assertEquals(setOf("活动价", "会员价"), outcome.ambiguousCandidates.map { it.label }.toSet())
+    }
+
     @Test fun serviceWithdrawsCoverAndSkipsCalculationOrHistoryOnAmbiguity() {
         val service = java.io.File("src/main/java/com/timeprice/app/service/ScreenCaptureService.kt").readText()
         val ambiguousHandler = service.indexOf("if (outcome.isAmbiguous)")

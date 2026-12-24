@@ -25,6 +25,8 @@ import com.timeprice.app.domain.overlay.CompactWorkTimeFormatter
 import com.timeprice.app.domain.overlay.CoverLayout
 import com.timeprice.app.domain.overlay.FloatingLabelLayout
 import com.timeprice.app.domain.overlay.InlinePriceTextFitter
+import com.timeprice.app.domain.overlay.InlineRowSpace
+import com.timeprice.app.domain.overlay.InlineTextLayoutPolicy
 import com.timeprice.app.domain.overlay.PriceBackgroundKind
 import com.timeprice.app.domain.overlay.PriceFontWeight
 import com.timeprice.app.domain.overlay.PriceVisualStyle
@@ -56,7 +58,8 @@ class OverlayController(
         val price: Double,
         val settings: UserSettings,
         val anchor: Bounds?,
-        val visualStyle: PriceVisualStyle?
+        val visualStyle: PriceVisualStyle?,
+        val rowSpace: InlineRowSpace?
     )
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -81,6 +84,7 @@ class OverlayController(
     private var windowAttached = false
     private var opacity = 0.94f
     private var activeText: String = ""
+    private var activeAlternateText: String = ""
     private var opaqueCover = false
     private var lastBounds: Bounds? = null
     private var cardX = initialX
@@ -243,9 +247,12 @@ class OverlayController(
     }
 
     val isAttached: Boolean get() = windowAttached
+    val isDetailsExpanded: Boolean get() = expanded
     fun boundsOnScreen(): Bounds? = if (windowAttached) lastBounds else null
     /** True only while an opaque compact block is actually covering a price. */
     fun isOpaqueCoverActive(): Boolean = opaqueCover && windowAttached && phase == Phase.PRICE && !expanded && lastBounds != null
+    /** True while an opaque cover session is allocated, including an open detail card. */
+    fun isOpaqueCoverAllocated(): Boolean = opaqueCover && windowAttached && phase == Phase.PRICE
 
     /** Opaque replacement is used only while the optional price reader supplies fresh text. */
     fun setCoverMode(enabled: Boolean) {
@@ -278,11 +285,14 @@ class OverlayController(
         price: Double,
         settings: UserSettings,
         screenAnchor: Bounds? = null,
-        visualStyle: PriceVisualStyle? = null
+        visualStyle: PriceVisualStyle? = null,
+        rowSpace: InlineRowSpace? = null
     ) {
-        val previousStyle = result?.visualStyle?.takeIf { result?.price == price }
+        val preserveLayout = visualStyle == null && result?.price == price
+        val previousStyle = result?.visualStyle?.takeIf { preserveLayout }
+        val previousSpace = result?.rowSpace?.takeIf { preserveLayout }
         phase = Phase.PRICE
-        result = PriceResult(price, settings, screenAnchor, visualStyle ?: previousStyle)
+        result = PriceResult(price, settings, screenAnchor, visualStyle ?: previousStyle, rowSpace ?: previousSpace)
         render()
     }
 
@@ -292,12 +302,15 @@ class OverlayController(
         val daysInline = CompactWorkTimeFormatter.inlineWorkDays(calculated.workDays)
         val durationInline = CompactWorkTimeFormatter.inlineDuration(calculated.roundedMinutes)
         val primaryInline = if (displayMode == DisplayMode.WORK_DAYS) daysInline else durationInline
+        val alternateInline = if (displayMode == DisplayMode.WORK_DAYS) daysInline
+        else CompactWorkTimeFormatter.inlineAlternateDuration(calculated.roundedMinutes)
         val primaryDetail = if (displayMode == DisplayMode.WORK_DAYS) {
             "约 " + CompactWorkTimeFormatter.workDays(calculated.workDays)
         } else {
             "约 " + CompactWorkTimeFormatter.duration(calculated.roundedMinutes)
         }
         activeText = primaryInline
+        activeAlternateText = alternateInline
         label.text = activeText
         label.contentDescription = "相当于 $primaryDetail，点按查看详情"
         primaryLabel.text = if (displayMode == DisplayMode.WORK_TIME) "需要工作" else "相当于"
@@ -363,7 +376,16 @@ class OverlayController(
             ?: run { hideWindow(); return }
         val style = result?.visualStyle
         if (style != null) {
-            showStyledOpaqueLabel(anchor, cover, style)
+            val minimum = max(sp(12f), style.textSizePx * 0.42f)
+            val preferred = max(minimum, InlineTextLayoutPolicy.preferredTextSizePx(style, cover.height.toFloat()))
+            val displayCover = InlineTextLayoutPolicy.coverBounds(
+                anchor = anchor,
+                verticalCover = cover,
+                rowSpace = result?.rowSpace,
+                fullDisplayText = activeText,
+                preferredSizePx = preferred
+            )
+            showStyledOpaqueLabel(anchor, displayCover, style, preferred, minimum)
             return
         }
         val coverHeight = cover.height
@@ -406,10 +428,25 @@ class OverlayController(
      * size, weight, width tendency and baseline. The rectangle is always opaque;
      * degraded styles carry adaptive solid colors instead of a transparent patch.
      */
-    private fun showStyledOpaqueLabel(anchor: Bounds, cover: Bounds, style: PriceVisualStyle) {
+    private fun showStyledOpaqueLabel(
+        anchor: Bounds,
+        cover: Bounds,
+        style: PriceVisualStyle,
+        preferredSizePx: Float,
+        minReadablePx: Float
+    ) {
         card.visibility = View.GONE
         label.visibility = View.VISIBLE
-        label.text = activeText
+        val availableWidth = max(1f, cover.width - dp(1).coerceAtLeast(1).toFloat())
+        val plan = InlineTextLayoutPolicy.choose(
+            fullText = activeText,
+            alternateText = activeAlternateText,
+            preferredSizePx = preferredSizePx,
+            maxWidthPx = availableWidth,
+            maxHeightPx = cover.height.toFloat(),
+            minReadablePx = minReadablePx
+        )
+        label.text = plan.text
         label.includeFontPadding = false
         label.maxLines = 1
         label.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
@@ -431,16 +468,9 @@ class OverlayController(
                 setColor(style.backgroundArgb)
             }
         }
-        val availableWidth = max(1f, cover.width - dp(1).coerceAtLeast(1).toFloat())
-        val fitted = InlinePriceTextFitter.fit(
-            text = activeText,
-            preferredSizePx = style.textSizePx,
-            maxWidthPx = availableWidth,
-            maxHeightPx = cover.height.toFloat(),
-            minReadablePx = max(sp(12f), style.textSizePx * 0.42f)
-        )
+        val fitted = plan.fitted
         label.setTextSize(TypedValue.COMPLEX_UNIT_PX, fitted.textSizePx)
-        val measured = label.paint.measureText(activeText).coerceAtLeast(1f)
+        val measured = label.paint.measureText(plan.text).coerceAtLeast(1f)
         val correctedScale = if (measured * fitted.horizontalScale > availableWidth) {
             (availableWidth / measured).coerceIn(0.001f, fitted.horizontalScale)
         } else fitted.horizontalScale
@@ -450,7 +480,9 @@ class OverlayController(
         val metrics = label.paint.fontMetrics
         val minBaseline = (-metrics.ascent + 1f).coerceAtMost(cover.height - 1f)
         val maxBaseline = (cover.height - metrics.descent - 1f).coerceAtLeast(minBaseline)
-        val targetBaseline = (style.baselineOffsetPx + (anchor.top - cover.top)).coerceIn(minBaseline, maxBaseline)
+        val baselineLift = (style.inkHeightPx * 0.05f).coerceIn(0f, 4f)
+        val targetBaseline = (style.baselineOffsetPx + (anchor.top - cover.top) - baselineLift)
+            .coerceIn(minBaseline, maxBaseline)
         val ascent = metrics.ascent
         val desiredTopPadding = (targetBaseline + ascent).toInt().coerceIn(0, max(0, cover.height - 1))
         label.setPadding(0, desiredTopPadding, 0, 0)

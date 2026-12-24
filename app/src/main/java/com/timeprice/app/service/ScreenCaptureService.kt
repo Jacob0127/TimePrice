@@ -52,8 +52,11 @@ import com.timeprice.app.domain.overlay.LivePricePolicy
 import com.timeprice.app.domain.overlay.LiveDisplayDecision
 import com.timeprice.app.domain.overlay.LiveDisplayTransition
 import com.timeprice.app.domain.overlay.PriceVisualStyle
+import com.timeprice.app.domain.overlay.InlineRowSpace
 import com.timeprice.app.domain.parser.Bounds
 import com.timeprice.app.domain.parser.AmountBoundsResolver
+import com.timeprice.app.domain.parser.AmbiguityObservation
+import com.timeprice.app.domain.parser.AmbiguousPriceConfirmationTracker
 import com.timeprice.app.domain.parser.PriceDebouncer
 import com.timeprice.app.domain.parser.PriceOutcome
 import com.timeprice.app.domain.parser.PriceOutcomeType
@@ -85,6 +88,7 @@ import com.timeprice.app.recognition.OwnAppVisibility
 import com.timeprice.app.recognition.ProtectedFrameDetector
 import com.timeprice.app.recognition.PriceAccessibilityReader
 import com.timeprice.app.recognition.PriceVisualStyleExtractor
+import com.timeprice.app.recognition.PriceVisualSample
 import com.timeprice.app.recognition.ScreenChange
 import com.timeprice.app.recognition.SourceAppResolver
 import kotlinx.coroutines.CancellationException
@@ -110,6 +114,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
     private val processing = AtomicBoolean(false)
     private val detector = LumaChangeDetector()
     private val debouncer = PriceDebouncer()
+    private val ambiguousConfirmation = AmbiguousPriceConfirmationTracker()
     private val protectedFrameDetector = ProtectedFrameDetector()
     private val historyWriteGate = HistoryWriteGate()
     private var activeHistoryRowId: Long? = null
@@ -123,6 +128,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
     @Volatile private var lastAccessibilityLine: Bounds? = null
     @Volatile private var opaqueCoverLastFrame = false
     @Volatile private var currentVisualStyle: PriceVisualStyle? = null
+    @Volatile private var currentRowSpace: InlineRowSpace? = null
     @Volatile private var styledPrice: Double? = null
     @Volatile private var styledAnchor: Bounds? = null
     @Volatile private var frameSignature: String = ""
@@ -514,6 +520,12 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                 withContext(Dispatchers.Main.immediate) { enterOwnForegroundBlocked() }
                 return
             }
+            if (overlay.isOpaqueCoverAllocated() && overlay.isDetailsExpanded) {
+                // Keep the opaque cover session allocated while the user reads
+                // details. A stale reader snapshot must not downgrade it and
+                // make the collapsed state flash a side label beside the price.
+                return
+            }
             if (!sameRecognitionContext()) {
                 withContext(Dispatchers.Main.immediate) { invalidatePriceMemory(keepLatestSemantic = false) }
             }
@@ -537,7 +549,16 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
             val accessible = PriceAccessibilityReader.snapshot()
             val hasExposedPrice = accessible != null && accessible.blocks.isNotEmpty()
             val preferInPlace = repository.preferences.value.preferInPlaceOverlay
-            withContext(Dispatchers.Main.immediate) { overlay.setCoverMode(preferInPlace && hasExposedPrice) }
+            // A detail card can temporarily hide the target app from the
+            // accessibility root until shortly after collapse. Keep an already
+            // allocated opaque session while the reader is connected but its
+            // snapshot is merely stale; an empty fresh tree or revoked service
+            // still downgrades immediately.
+            val keepAllocatedCover = overlay.isOpaqueCoverAllocated() &&
+                accessible == null && PriceAccessibilityReader.isConnected()
+            withContext(Dispatchers.Main.immediate) {
+                overlay.setCoverMode(preferInPlace && (hasExposedPrice || keepAllocatedCover))
+            }
             if (accessible != null && !hasExposedPrice) {
                 // Accessibility is enabled but this app exposes no usable price
                 // text (for example an image-only page). Use non-destructive
@@ -782,6 +803,56 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
             if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked || deviceLockedBlocked) return
             lastFrameWidth = bitmap.width
             lastFrameHeight = bitmap.height
+            val accessibleAmbiguity = if (accessible != null && accessible.packageName != packageName) {
+                parser.parse(accessible.blocks, lastFrameWidth, lastFrameHeight).takeIf { it.isAmbiguous }
+            } else null
+            val ambiguityEvidence = if (outcome.isAmbiguous) outcome else accessibleAmbiguity
+            val ambiguityObservation = ambiguousConfirmation.observe(ambiguityEvidence ?: outcome, SystemClock.elapsedRealtime())
+            if (ambiguityObservation == AmbiguityObservation.HOLD_PRICE) {
+                // A transient OCR pass dropped one competing label. Keep the
+                // ambiguity visible for a bounded window and require fresh
+                // two-sample confirmation before showing any single price.
+                awaitingConfirmation = true
+                debouncer.reset()
+                failureStreak = 0
+                nextAllowedAt = 0L
+                lastSamplingChange = true
+                return
+            }
+            if (ambiguityEvidence != null) {
+                withContext(Dispatchers.Main.immediate) {
+                    if (generation == captureGeneration && !capturePaused && !overlayHidden &&
+                        !ownForegroundBlocked && !deviceLockedBlocked &&
+                        repository.recognition.value.status == RecognitionStatus.RUNNING
+                    ) {
+                        if (ambiguityObservation == AmbiguityObservation.CONFIRMED) {
+                            awaitingConfirmation = false
+                            handleCommitted(ambiguityEvidence, blocks, generation)
+                        } else {
+                            awaitingConfirmation = true
+                            if (confirmedView != null) clearActivePrice()
+                            else invalidatePriceMemory(keepLatestSemantic = false)
+                            overlay.showUnknown()
+                            repository.updateRecognition {
+                                it.copy(
+                                    message = "检测到多个售价，正在确认，暂不换算",
+                                    activePrice = null,
+                                    activeProduct = null,
+                                    activeWorkMinutes = null,
+                                    overlayAttached = false
+                                )
+                            }
+                            applyStatus(StatusPresentationPolicy.searching(false, true, false))
+                            updateNotification()
+                        }
+                    }
+                }
+                failureStreak = 0
+                nextAllowedAt = 0L
+                lastSamplingChange = true
+                return
+            }
+            ambiguousConfirmation.reset()
             val update = debouncer.submit(outcome)
             when {
                 update.committed != null -> {
@@ -819,15 +890,27 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                         if (cacheState.accepting) {
                             cacheState = cacheState.copy(settingsVersion = recognitionSettingsVersion())
                         }
-                        val visualStyle = if (precise.type == PriceOutcomeType.PRICE) {
-                            resolveVisualStyle(
+                        val visualSample = if (precise.type == PriceOutcomeType.PRICE) {
+                            val anchor = precise.amountBounds ?: precise.priceBounds
+                            resolveVisualSample(
                                 bitmap,
                                 precise.price ?: 0.0,
-                                precise.amountBounds ?: precise.priceBounds,
-                                precise.rawText
+                                anchor,
+                                precise.rawText,
+                                inlineRowBlockers(blocks, precise, anchor)
                             )
                         } else null
-                        handleCommitted(precise, blocks, generation, fromCache = reusedOutcome != null, visualStyle = visualStyle)
+                        val scaledSpace = visualSample?.rowSpace?.scaled(
+                            screenSize().x.toFloat() / bitmap.width.coerceAtLeast(1)
+                        )
+                        handleCommitted(
+                            precise,
+                            blocks,
+                            generation,
+                            fromCache = reusedOutcome != null,
+                            visualStyle = visualSample?.style,
+                            rowSpace = scaledSpace
+                        )
                     }
                 }
                 update.pendingConfirmation -> {
@@ -999,6 +1082,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         lastAccessibilityPackage = null
         lastAccessibilityLine = null
         opaqueCoverLastFrame = false
+        ambiguousConfirmation.reset()
         lastSamplingChange = false
     }
 
@@ -1045,18 +1129,49 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
             lastKnownSemantic = null
             verifiedAmountAnchor = null
             currentVisualStyle = null
+            currentRowSpace = null
             styledPrice = null
             styledAnchor = null
         }
     }
 
+    /** Same-row text/semantics that an expanded horizontal cover must never overlap. */
+    private fun inlineRowBlockers(
+        blocks: List<com.timeprice.app.domain.parser.OcrBlock>,
+        outcome: PriceOutcome,
+        anchor: Bounds?
+    ): List<Bounds> {
+        val amount = anchor ?: return blocks.map { it.bounds }
+        val out = mutableListOf<Bounds>()
+        val priceLine = outcome.priceBounds
+        if (priceLine != null) {
+            // A full OCR line can contain both the sale label and the amount.
+            // Protect the label side while leaving the opposite blank side open.
+            if (priceLine.left < amount.left - 2) {
+                out += Bounds(priceLine.left, priceLine.top, amount.left, priceLine.bottom)
+            }
+            if (priceLine.right > amount.right + 2) {
+                out += Bounds(amount.right, priceLine.top, priceLine.right, priceLine.bottom)
+            }
+        }
+        val amountArea = (amount.width.toLong() * amount.height.toLong()).coerceAtLeast(1L)
+        for (block in blocks) {
+            val b = block.bounds
+            if (priceLine != null && b == priceLine) continue
+            if (b.intersectionArea(amount) * 2 >= amountArea) continue
+            out += b
+        }
+        return out
+    }
+
     /** Samples style from the just-authorized frame into process memory only. */
-    private fun resolveVisualStyle(
+    private fun resolveVisualSample(
         bitmap: Bitmap,
         price: Double,
         frameAnchor: Bounds?,
-        amountText: String
-    ): PriceVisualStyle {
+        amountText: String,
+        blockers: List<Bounds>
+    ): PriceVisualSample {
         val existing = currentVisualStyle
         val oldAnchor = styledAnchor
         if (existing != null && styledPrice == price && oldAnchor != null && frameAnchor != null &&
@@ -1064,13 +1179,14 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
             kotlin.math.abs(oldAnchor.top - frameAnchor.top) <= 2 &&
             kotlin.math.abs(oldAnchor.right - frameAnchor.right) <= 2 &&
             kotlin.math.abs(oldAnchor.bottom - frameAnchor.bottom) <= 2
-        ) return existing
-        val sampled = PriceVisualStyleExtractor.extract(bitmap, frameAnchor, amountText)
-        currentVisualStyle = sampled
+        ) return PriceVisualSample(existing, currentRowSpace)
+        val sampled = PriceVisualStyleExtractor.extractSample(bitmap, frameAnchor, amountText, blockers)
+        currentVisualStyle = sampled.style
+        currentRowSpace = sampled.rowSpace
         styledPrice = price
         styledAnchor = frameAnchor
-        if (sampled.isDegraded) {
-            Log.i(TAG, "原位样式安全降级: ${sampled.fallbackReason ?: "未知原因"}")
+        if (sampled.style.isDegraded) {
+            Log.i(TAG, "原位样式安全降级: ${sampled.style.fallbackReason ?: "未知原因"}")
         }
         return sampled
     }
@@ -1118,7 +1234,8 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
         generation: Int,
         fromAccessibility: Boolean = false,
         fromCache: Boolean = false,
-        visualStyle: PriceVisualStyle? = null
+        visualStyle: PriceVisualStyle? = null,
+        rowSpace: InlineRowSpace? = null
     ) {
         if (generation != captureGeneration || capturePaused || overlayHidden || ownForegroundBlocked || deviceLockedBlocked ||
             repository.recognition.value.status != RecognitionStatus.RUNNING
@@ -1256,7 +1373,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                 displayAnchor = null
             }
         }
-        if (confirmedView != null) overlay.showPrice(price, settings, displayAnchor, visualStyle)
+        if (confirmedView != null) overlay.showPrice(price, settings, displayAnchor, visualStyle, rowSpace)
         else if (fromAccessibility) return
         repository.updateRecognition {
             it.copy(
