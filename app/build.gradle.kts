@@ -15,8 +15,8 @@ android {
         applicationId = "com.timeprice.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.4.4"
+        versionCode = 14
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
