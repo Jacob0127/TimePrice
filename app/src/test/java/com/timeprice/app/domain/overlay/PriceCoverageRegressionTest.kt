@@ -5,11 +5,11 @@ import com.timeprice.app.domain.model.UserSettings
 import com.timeprice.app.domain.parser.Bounds
 import com.timeprice.app.domain.parser.AmountBoundsResolver
 import com.timeprice.app.domain.parser.OcrBlock
+import com.timeprice.app.domain.parser.OcrLine
 import com.timeprice.app.domain.parser.PriceDebouncer
 import com.timeprice.app.domain.parser.PriceOutcome
 import com.timeprice.app.domain.parser.PriceOutcomeType
-import com.timeprice.app.recognition.OcrLine
-import com.timeprice.app.recognition.SymbolBox
+import com.timeprice.app.domain.parser.SymbolBox
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

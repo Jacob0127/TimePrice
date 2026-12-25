@@ -1,7 +1,6 @@
 package com.timeprice.app.domain.parser
 
 import com.timeprice.app.recognition.OcrEngine
-import com.timeprice.app.recognition.OcrLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

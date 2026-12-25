@@ -1,7 +1,5 @@
 package com.timeprice.app.domain.parser
 
-import com.timeprice.app.recognition.OcrLine
-
 import java.math.BigDecimal
 import kotlin.math.abs
 import kotlin.math.max

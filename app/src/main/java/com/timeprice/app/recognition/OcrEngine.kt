@@ -6,6 +6,8 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.timeprice.app.domain.parser.Bounds
 import com.timeprice.app.domain.parser.OcrBlock
+import com.timeprice.app.domain.parser.OcrLine
+import com.timeprice.app.domain.parser.SymbolBox
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -13,15 +15,6 @@ import kotlin.math.abs
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-
-/** One OCR text line plus its character boxes in the same frame coordinates. */
-data class OcrLine(
-    val text: String,
-    val bounds: Bounds,
-    val symbols: List<SymbolBox>
-)
-
-data class SymbolBox(val text: String, val bounds: Bounds)
 
 /** Bundled, on-device Chinese OCR. Frames never leave the process. */
 class OcrEngine : AutoCloseable {

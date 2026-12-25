@@ -1,7 +1,5 @@
 package com.timeprice.app.domain.parser
 
-import com.timeprice.app.recognition.OcrLine
-
 /**
  * Pure verification of OCR text re-read from the neighbourhood of the verified
  * price. It never accepts a numeric-only hit: the visible sale label, normalized

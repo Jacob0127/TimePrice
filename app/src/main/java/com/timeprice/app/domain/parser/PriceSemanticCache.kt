@@ -32,7 +32,7 @@ object PriceSemanticClassifier {
         "(?:原售价|原价|划线价|划线价格?|市场价|专柜价|吊牌价|参考价格?|指导价|日常价|运费|邮费|配送费|快递费|优惠券(?:金额|面额|额度)?|代金券|购物券|店铺券|优惠(?:金额|额度|力度|幅度|券|了|掉|去了|掉了)|领券|用券|券额|满减|立减|直减|直降|降价|立省|返现|红包|积分抵|抵扣|减免|定金|订金|尾款|押金|首付|月供|每期|分期|已售|销量|月销|人付款|人收货|评价|评论|收藏|关注|商品编号|货号|商品ID)(?:约|大约|为|是|低至|仅需|仅售|仅要|仅|只需|只要)?(?:[:：]|[¥￥])?$"
     )
 
-    fun classify(lines: List<com.timeprice.app.recognition.OcrLine>): List<SemanticPrice> {
+    fun classify(lines: List<OcrLine>): List<SemanticPrice> {
         val out = mutableListOf<SemanticPrice>()
         for (line in lines) {
             val raw = line.text.trim()

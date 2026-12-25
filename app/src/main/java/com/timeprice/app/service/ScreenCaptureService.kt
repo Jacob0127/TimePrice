@@ -55,6 +55,7 @@ import com.timeprice.app.domain.overlay.PriceVisualStyle
 import com.timeprice.app.domain.overlay.InlineRowSpace
 import com.timeprice.app.domain.overlay.InlineCoverBlockerPolicy
 import com.timeprice.app.domain.parser.Bounds
+import com.timeprice.app.domain.parser.OcrLine
 import com.timeprice.app.domain.parser.AmountBoundsResolver
 import com.timeprice.app.domain.parser.AmbiguityObservation
 import com.timeprice.app.domain.parser.AmbiguousPriceConfirmationTracker
@@ -85,7 +86,6 @@ import com.timeprice.app.recognition.LumaChangeDetector
 import com.timeprice.app.recognition.DeviceLockState
 import com.timeprice.app.recognition.LockStateTracker
 import com.timeprice.app.recognition.OcrEngine
-import com.timeprice.app.recognition.OcrLine
 import com.timeprice.app.recognition.OwnAppVisibility
 import com.timeprice.app.recognition.ProtectedFrameDetector
 import com.timeprice.app.recognition.PriceAccessibilityReader

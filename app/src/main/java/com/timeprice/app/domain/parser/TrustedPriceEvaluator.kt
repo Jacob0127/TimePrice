@@ -25,7 +25,7 @@ class TrustedPriceEvaluator(
     private val screenHeight: Int
 ) {
     fun evaluate(
-        lines: List<com.timeprice.app.recognition.OcrLine>,
+        lines: List<OcrLine>,
         frameSignature: String,
         settingsVersion: String,
         nowMs: Long
@@ -48,7 +48,7 @@ class TrustedPriceEvaluator(
         if (hit.hit) {
             val confirmed = hit.entry!!
             val matchingLine = lines.firstOrNull { it.bounds == confirmed.line.bounds } ?: only.line.let {
-                com.timeprice.app.recognition.OcrLine(it.text, it.bounds, emptyList())
+                OcrLine(it.text, it.bounds, emptyList())
             }
             // Re-measure visible amount from the current frame's symbols. The
             // number of digits can differ in width even when the price is same.
@@ -93,7 +93,7 @@ class TrustedPriceEvaluator(
 
     fun remember(
         outcome: PriceOutcome,
-        lines: List<com.timeprice.app.recognition.OcrLine>,
+        lines: List<OcrLine>,
         frameSignature: String,
         settingsVersion: String,
         nowMs: Long
