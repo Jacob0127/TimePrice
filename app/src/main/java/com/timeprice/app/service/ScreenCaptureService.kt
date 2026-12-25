@@ -717,18 +717,19 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
 
             val settingsVersion = recognitionSettingsVersion()
             val observedApp = SourceAppResolver.foregroundPackageIfAuthorized(this).orEmpty()
-            val gate = TrustedCachePolicy.mayUse(
+            val probeNow = SystemClock.elapsedRealtime()
+            val fastCacheDecision = FastCachePathPolicy.decide(
+                change = change,
                 state = cacheState,
                 hasStrongSemanticCandidate = true,
-                screenChanged = change == ScreenChange.FIRST || changeDetails.majorPageChange,
                 appIdentity = observedApp,
                 appIdentityKnown = observedApp.isNotBlank(),
                 settingsVersion = settingsVersion,
-                nowMs = SystemClock.elapsedRealtime()
+                nowMs = probeNow,
+                elapsedSinceLastProbeMs = probeNow - lastProbeAtMs,
+                recheckMs = FAST_RECHECK_MS
             )
-            val probeNow = SystemClock.elapsedRealtime()
-            val canTryFastPath = gate != CacheGate.FULL_CHECK_REQUIRED && gate != CacheGate.NON_PRICE &&
-                probeNow - lastProbeAtMs >= FAST_RECHECK_MS
+            val canTryFastPath = fastCacheDecision.mayProbeCurrentFrame
             var lines: List<OcrLine>? = null
             var reusedOutcome: PriceOutcome? = null
             var fullOutcome: PriceOutcome? = null
@@ -765,19 +766,16 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                         // crop. Validate the whole frozen text frame before
                         // allowing the hit. A new/competing price falls through
                         // to a fresh full OCR and normal two-sample confirmation.
-                        val fullContext = OcrEngine.restoreContext(fullFrameLines.get()) { restored ->
-                            val strong = PriceSemanticClassifier.classify(restored).filter { it.strong }
-                            if (strong.size != 1) return@restoreContext false
-                            val reparsed = parser.parse(
-                                restored.map { com.timeprice.app.domain.parser.OcrBlock(it.text, it.bounds) },
-                                bitmap.width, bitmap.height
+                        val fullContext = if (fastCacheDecision.mayUseFrozenFullFrameContext) {
+                            FastCachePathPolicy.restoreFrozenContext(
+                                change = change,
+                                frozenFullFrameLines = fullFrameLines.get(),
+                                cachedOutcome = cached.outcome,
+                                parser = parser,
+                                frameWidth = bitmap.width,
+                                frameHeight = bitmap.height
                             )
-                            reparsed.type == PriceOutcomeType.PRICE &&
-                                reparsed.price != null && cached.outcome.price != null &&
-                                PriceSemanticClassifier.normalized(reparsed.price!!) ==
-                                PriceSemanticClassifier.normalized(cached.outcome.price!!) &&
-                                strong.single().line.bounds == reparsed.priceBounds
-                        }
+                        } else null
                         if (fullContext != null) {
                             restoredContext = fullContext
                             reusedOutcome = cached.outcome
@@ -2264,6 +2262,74 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
 
         fun dispatchCommand(context: Context, action: String) {
             runCatching { context.startService(commandIntent(context, action)) }
+        }
+    }
+}
+
+internal data class FastCacheDecision(
+    val gate: CacheGate,
+    val mayProbeCurrentFrame: Boolean,
+    val mayUseFrozenFullFrameContext: Boolean
+)
+
+/**
+ * The crop probe and the previously frozen whole-frame text are admissible
+ * only when the current pixel grid is SAME. Any CHANGED/FIRST frame must run a
+ * fresh full OCR and the normal ambiguity/stability rules.
+ */
+internal object FastCachePathPolicy {
+    fun decide(
+        change: ScreenChange,
+        state: FastCacheState,
+        hasStrongSemanticCandidate: Boolean,
+        appIdentity: String,
+        appIdentityKnown: Boolean,
+        settingsVersion: String,
+        nowMs: Long,
+        elapsedSinceLastProbeMs: Long,
+        recheckMs: Long
+    ): FastCacheDecision {
+        val sameFrame = change == ScreenChange.SAME
+        val gate = TrustedCachePolicy.mayUse(
+            state = state,
+            hasStrongSemanticCandidate = hasStrongSemanticCandidate,
+            screenChanged = !sameFrame,
+            appIdentity = appIdentity,
+            appIdentityKnown = appIdentityKnown,
+            settingsVersion = settingsVersion,
+            nowMs = nowMs
+        )
+        val allowed = sameFrame && state.accepting &&
+            gate != CacheGate.FULL_CHECK_REQUIRED && gate != CacheGate.NON_PRICE &&
+            elapsedSinceLastProbeMs >= recheckMs
+        return FastCacheDecision(
+            gate = gate,
+            mayProbeCurrentFrame = allowed,
+            mayUseFrozenFullFrameContext = allowed
+        )
+    }
+
+    fun restoreFrozenContext(
+        change: ScreenChange,
+        frozenFullFrameLines: List<OcrLine>,
+        cachedOutcome: PriceOutcome,
+        parser: PriceParser,
+        frameWidth: Int,
+        frameHeight: Int
+    ): List<OcrLine>? {
+        if (change != ScreenChange.SAME) return null
+        return OcrEngine.restoreContext(frozenFullFrameLines) { restored ->
+            val strong = PriceSemanticClassifier.classify(restored).filter { it.strong }
+            if (strong.size != 1) return@restoreContext false
+            val reparsed = parser.parse(
+                restored.map { com.timeprice.app.domain.parser.OcrBlock(it.text, it.bounds) },
+                frameWidth, frameHeight
+            )
+            reparsed.type == PriceOutcomeType.PRICE &&
+                reparsed.price != null && cachedOutcome.price != null &&
+                PriceSemanticClassifier.normalized(reparsed.price!!) ==
+                PriceSemanticClassifier.normalized(cachedOutcome.price!!) &&
+                strong.single().line.bounds == reparsed.priceBounds
         }
     }
 }
