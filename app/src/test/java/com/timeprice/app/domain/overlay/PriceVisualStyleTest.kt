@@ -202,6 +202,7 @@ class PriceVisualStyleTest {
     @Test fun serviceExtractsStyleFromMemoryOnlyAndOverlayUsesItForOpaqueRender() {
         val service = java.io.File("src/main/java/com/timeprice/app/service/ScreenCaptureService.kt").readText()
         val overlay = java.io.File("src/main/java/com/timeprice/app/service/OverlayController.kt").readText()
+        val renderer = java.io.File("src/main/java/com/timeprice/app/service/InlineTimeTextRenderer.kt").readText()
         val extractor = java.io.File("src/main/java/com/timeprice/app/recognition/PriceVisualStyleExtractor.kt").readText()
         assertTrue(service.contains("resolveVisualSample("))
         assertTrue(service.contains("currentVisualStyle: PriceVisualStyle? = null"))
@@ -215,7 +216,8 @@ class PriceVisualStyleTest {
         assertTrue(overlay.contains("params.alpha = 1f"))
         assertTrue(overlay.contains("InlineTextLayoutPolicy.choose("))
         assertTrue(overlay.contains("targetBaseline"))
-        assertTrue(overlay.contains("style.fontFamily"))
+        assertTrue(overlay.contains("InlineTimeTextRenderer.apply(label.paint, style, plan, availableWidth)"))
+        assertTrue(renderer.contains("style.fontFamily"))
     }
 
     private fun argb(r: Int, g: Int, b: Int): Int =
