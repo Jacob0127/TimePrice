@@ -25,11 +25,9 @@ import com.timeprice.app.domain.model.UserSettings
 import com.timeprice.app.domain.overlay.CompactWorkTimeFormatter
 import com.timeprice.app.domain.overlay.CoverLayout
 import com.timeprice.app.domain.overlay.FloatingLabelLayout
-import com.timeprice.app.domain.overlay.InlinePriceTextFitter
 import com.timeprice.app.domain.overlay.InlineRowSpace
 import com.timeprice.app.domain.overlay.InlineTextLayoutPolicy
 import com.timeprice.app.domain.overlay.PriceBackgroundKind
-import com.timeprice.app.domain.overlay.PriceFontWeight
 import com.timeprice.app.domain.overlay.PriceVisualStyle
 import com.timeprice.app.domain.parser.Bounds
 import kotlin.math.abs
@@ -455,8 +453,6 @@ class OverlayController(
         label.minHeight = 0
         label.elevation = 0f
         label.letterSpacing = 0f
-        label.paint.isFakeBoldText = false
-        label.typeface = styledTypeface(style)
         label.setTextColor(style.foregroundArgb)
         label.background = if (style.backgroundKind == PriceBackgroundKind.GRADIENT && style.backgroundEndArgb != null) {
             GradientDrawable(
@@ -469,12 +465,7 @@ class OverlayController(
                 setColor(style.backgroundArgb)
             }
         }
-        val fitted = plan.fitted
-        label.setTextSize(TypedValue.COMPLEX_UNIT_PX, fitted.textSizePx)
-        val measured = label.paint.measureText(plan.text).coerceAtLeast(1f)
-        val correctedScale = if (measured * fitted.horizontalScale > availableWidth) {
-            (availableWidth / measured).coerceIn(0.001f, fitted.horizontalScale)
-        } else fitted.horizontalScale
+        val correctedScale = InlineTimeTextRenderer.apply(label.paint, style, plan, availableWidth).horizontalScale
         Log.i(
             "TimePriceOverlay",
             "inline layout ink=${style.inkHeightPx} degraded=${style.isDegraded} row=${result?.rowSpace} cover=${cover.width}x${cover.height} form=${plan.form} size=${plan.fitted.textSizePx} scale=$correctedScale"
@@ -501,15 +492,6 @@ class OverlayController(
             updateWindow()
             lastBounds = cover
         }
-    }
-
-    private fun styledTypeface(style: PriceVisualStyle): Typeface = when (style.fontWeight) {
-        PriceFontWeight.BOLD -> Typeface.create(style.fontFamily, Typeface.BOLD)
-        PriceFontWeight.MEDIUM -> Typeface.create(
-            if (style.fontFamily.contains("condensed")) "sans-serif-condensed" else "sans-serif-medium",
-            Typeface.NORMAL
-        )
-        PriceFontWeight.NORMAL -> Typeface.create(style.fontFamily, Typeface.NORMAL)
     }
 
     /** Largest font size up to preferred whose complete text fits the width. */
