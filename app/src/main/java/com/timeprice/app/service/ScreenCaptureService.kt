@@ -1015,11 +1015,11 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                             } else if (previous != null) {
                                 val now = SystemClock.elapsedRealtime()
                                 if (anchorMissingSince == 0L) anchorMissingSince = now
-                            val differentPriceAtAnchor = outcome.type == PriceOutcomeType.PRICE &&
-                                outcome.price != null && outcome.price != previous.price &&
-                                outcome.priceBounds?.let { LivePricePolicy.isNearAnchor(previous.frameAnchor, it) } == true
-                            if (differentPriceAtAnchor) invalidatePriceMemory(keepLatestSemantic = false)
-                            val decision = LiveDisplayTransition.onAnchor(false, now - anchorMissingSince, differentPriceAtAnchor, ANCHOR_MISSING_GRACE_MS)
+                                val differentPriceAtAnchor = outcome.type == PriceOutcomeType.PRICE &&
+                                    outcome.price != null && outcome.price != previous.price &&
+                                    outcome.priceBounds?.let { LivePricePolicy.isNearAnchor(previous.frameAnchor, it) } == true
+                                if (differentPriceAtAnchor) invalidatePriceMemory(keepLatestSemantic = false)
+                                val decision = LiveDisplayTransition.onAnchor(false, now - anchorMissingSince, differentPriceAtAnchor, ANCHOR_MISSING_GRACE_MS)
                                 if (decision == LiveDisplayDecision.KEEP) {
                                     // One OCR miss is not proof the page changed. Keep
                                     // the readable result through short recognition gaps.
@@ -1028,23 +1028,23 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
                                         CompactWorkTimeFormatter.inlineDuration(WorkTimeCalculator.calculate(previous.price, repository.settings.value).roundedMinutes)
                                     ))
                                 } else {
-                                // The old anchor was not observed in this frame.
-                                // Hide it immediately so it cannot drift over a
-                                // different product; a later confirmation brings
-                                // the result back at its new price.
-                                clearActivePrice()
-                                invalidatePriceMemory(keepLatestSemantic = false)
-                                overlay.showSearching()
-                                repository.updateRecognition {
-                                    it.copy(
-                                        message = "页面可能已变化，正在确认当前价格",
-                                        activePrice = null,
-                                        activeProduct = null,
-                                        activeWorkMinutes = null,
-                                        overlayAttached = false
-                                    )
-                                }
-                                updateNotification()
+                                    // The old anchor was not observed in this frame.
+                                    // Hide it immediately so it cannot drift over a
+                                    // different product; a later confirmation brings
+                                    // the result back at its new price.
+                                    clearActivePrice()
+                                    invalidatePriceMemory(keepLatestSemantic = false)
+                                    overlay.showSearching()
+                                    repository.updateRecognition {
+                                        it.copy(
+                                            message = "页面可能已变化，正在确认当前价格",
+                                            activePrice = null,
+                                            activeProduct = null,
+                                            activeWorkMinutes = null,
+                                            overlayAttached = false
+                                        )
+                                    }
+                                    updateNotification()
                                 }
                             } else {
                                 overlay.showSearching()
@@ -1405,7 +1405,7 @@ class ScreenCaptureService : Service(), OverlayController.Listener, StatusBallCo
             val screenAnchor = CaptureCoordinateMapper.toScreen(stableAnchor, lastFrameWidth, lastFrameHeight, screen.x, screen.y)
             if (screenAnchor != null) {
                 val samePosition = previous != null && previous.price == price && previous.frameAnchor == stableAnchor
-        if (!samePosition || displayAnchor == null) displayAnchor = screenAnchor
+                if (!samePosition || displayAnchor == null) displayAnchor = screenAnchor
                 confirmedView = ConfirmedPriceView(price, stableAnchor, displayAnchor!!, lastFrameWidth, lastFrameHeight)
                 if (!fromCache) verifiedAmountAnchor = stableAnchor
             }
