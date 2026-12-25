@@ -65,3 +65,11 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     testImplementation("org.robolectric:robolectric:4.18.1")
 }
+
+tasks.named("check") {
+    dependsOn("lintDebug")
+}
+
+tasks.matching { it.name == "assembleDebug" }.configureEach {
+    dependsOn("lintDebug")
+}
